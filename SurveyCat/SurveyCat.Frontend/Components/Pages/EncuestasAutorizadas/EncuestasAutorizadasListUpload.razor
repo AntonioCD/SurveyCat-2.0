@@ -12,7 +12,7 @@
     </TitleContent>
     <DialogContent>
         <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-4">
-            Seleccione los filtros y suba un archivo Excel con los códigos de encuesta.
+            Seleccione los filtros y suba un archivo Excel con los códigos de encuesta. Todos los códigos deben validar en <b>Ok</b> para cargar.
         </MudText>
 
         <!-- 1. SECCIÓN: DATOS GENERALES -->
@@ -49,8 +49,10 @@
 
                 <!-- Tipo de Sector -->
                 <MudItem xs="12" sm="6" style="position: relative;">
-                    <MudSelect T="TipoSector" Label="Tipo de Sector"
-                               @bind-Value="tipoSectorSeleccionado"
+                    <MudSelect T="TipoSector"
+                               Label="Tipo de Sector"
+                               Value="tipoSectorSeleccionado"
+                               ValueChanged="TipoSectorChanged"
                                For="@(() => tipoSectorSeleccionado)"
                                Variant="Variant.Outlined"
                                Margin="Margin.Dense"
@@ -72,7 +74,7 @@
                                type="text"
                                value=""
                                required
-                               oninvalid="this.setCustomValidity('Seleccione un Tipo de Parcela.')"
+                               oninvalid="this.setCustomValidity('Seleccione un Tipo de Sector.')"
                                oninput="this.setCustomValidity('')"
                                style="opacity: 0; width: 100%; height: 1px; position: absolute; bottom: 0; left: 0; pointer-events: none;" />
                     }
@@ -303,11 +305,10 @@
 
                 <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mt-2 d-flex align-center">
                     <MudIcon Icon="@Icons.Material.Filled.Info" Size="Size.Small" Class="mr-1" />
-                    El archivo debe contener una columna "Encuesta" con los códigos a registrar
+                    El archivo debe contener una columna "Encuesta" con los códigos a registrar (17 caracteres o 23 para PH).
                 </MudText>
             </MudItem>
 
-            <!-- Resumen del archivo cargado -->
             @if (codigosCargados.Any())
             {
                 <MudItem xs="12">
@@ -330,36 +331,70 @@
             }
         </MudGrid>
 
-        <!-- Vista previa de los datos a generar -->
-        @if (mostrarVistaPrevia && codigosCargados.Any())
+        <!-- Vista previa y validación de los datos a generar -->
+        @if (mostrarVistaPrevia && vistaPrevia.Any())
         {
+            var cantidadOk = vistaPrevia.Count(x => x.EsValido);
+            var cantidadError = vistaPrevia.Count - cantidadOk;
+
             <MudPaper Class="pa-4 mt-4" Elevation="1">
-                <MudText Typo="Typo.subtitle2" Color="Color.Primary" Class="d-flex align-center mb-2">
-                    <MudIcon Icon="@Icons.Material.Filled.Preview" Size="Size.Small" Class="mr-1" />
-                    Vista Previa de los Registros a Generar
-                    <MudChip T="string" Size="Size.Small" Color="Color.Primary" Class="ml-2">
-                        @codigosCargados.Count códigos
-                    </MudChip>
-                </MudText>
+                <div class="d-flex flex-wrap align-center justify-space-between gap-2 mb-3">
+                    <MudText Typo="Typo.subtitle2" Color="Color.Primary" Class="d-flex align-center">
+                        <MudIcon Icon="@Icons.Material.Filled.Preview" Size="Size.Small" Class="mr-1" />
+                        Validación y Vista Previa de Registros
+                    </MudText>
+
+                    <div class="d-flex align-center gap-2">
+                        <MudChip T="string" Size="Size.Small" Color="Color.Success" Variant="Variant.Filled">
+                            Ok: @cantidadOk
+                        </MudChip>
+                        <MudChip T="string" Size="Size.Small" Color="@(cantidadError > 0 ? Color.Error : Color.Default)" Variant="Variant.Filled">
+                            Con error: @cantidadError
+                        </MudChip>
+                    </div>
+                </div>
+
+                @if (cantidadError > 0)
+                {
+                    <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined" Class="mb-3">
+                        Hay <b>@cantidadError</b> código(s) que no coinciden con los datos del formulario o con el formato esperado. Corrija los datos o el archivo antes de cargar.
+                    </MudAlert>
+                }
+
                 <MudTable Items="vistaPrevia" Hover="true" Bordered="true" Dense="true"
-                          Style="max-height: 300px; overflow-y: auto;">
+                          Style="max-height: 320px; overflow-y: auto;">
                     <HeaderContent>
-                        <MudTh><MudText Typo="Typo.body2">#</MudText></MudTh>
-                        <MudTh><MudText Typo="Typo.body2">Código Encuesta</MudText></MudTh>
-                        <MudTh><MudText Typo="Typo.body2">Sector</MudText></MudTh>
-                        <MudTh><MudText Typo="Typo.body2">Departamento</MudText></MudTh>
-                        <MudTh><MudText Typo="Typo.body2">Municipio</MudText></MudTh>
-                        <MudTh><MudText Typo="Typo.body2">Barrio/Comarca</MudText></MudTh>
-                        <MudTh><MudText Typo="Typo.body2">Caserio</MudText></MudTh>
+                        <MudTh>#</MudTh>
+                        <MudTh>Código Encuesta</MudTh>
+                        <MudTh>Sector</MudTh>
+                        <MudTh>Departamento</MudTh>
+                        <MudTh>Municipio</MudTh>
+                        <MudTh>Barrio/Comarca</MudTh>
+                        <MudTh>Caserio</MudTh>
+                        <MudTh>Validación</MudTh>
                     </HeaderContent>
                     <RowTemplate>
                         <MudTd>@context.Index</MudTd>
-                        <MudTd>@context.CodEncuesta</MudTd>
+                        <MudTd><b>@context.CodEncuesta</b></MudTd>
                         <MudTd>@context.TipoSector</MudTd>
                         <MudTd>@context.DepartamentoNombre</MudTd>
                         <MudTd>@context.MunicipioNombre</MudTd>
                         <MudTd>@context.BarrioComarcaNombre</MudTd>
                         <MudTd>@(context.CaserioNombre ?? "SD")</MudTd>
+                        <MudTd>
+                            @if (context.EsValido)
+                            {
+                                <MudChip T="string" Size="Size.Small" Color="Color.Success" Variant="Variant.Filled">
+                                    Ok
+                                </MudChip>
+                            }
+                            else
+                            {
+                                <MudText Typo="Typo.caption" Color="Color.Error">
+                                    <b>@context.MensajeValidacion</b>
+                                </MudText>
+                            }
+                        </MudTd>
                     </RowTemplate>
                 </MudTable>
             </MudPaper>
@@ -386,7 +421,7 @@
                    Color="Color.Success"
                    StartIcon="@Icons.Material.Filled.Upload"
                    OnClick="GenerarMasivo"
-                   Disabled="!IsFormValid() || !codigosCargados.Any() || procesandoArchivo"
+                   Disabled="!PuedeCargarRegistros()"
                    Style="min-width: 190px;">
             Cargar Registros
         </MudButton>

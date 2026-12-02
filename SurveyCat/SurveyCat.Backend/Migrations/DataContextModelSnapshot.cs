@@ -445,6 +445,10 @@ namespace SurveyCat.Backend.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
+                    b.Property<string>("Apartamento")
+                        .HasMaxLength(2)
+                        .HasColumnType("nvarchar(2)");
+
                     b.Property<int?>("BarrioComarcaId")
                         .HasColumnType("int");
 
@@ -473,6 +477,10 @@ namespace SurveyCat.Backend.Migrations
 
                     b.Property<string>("Observacion")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Piso")
+                        .HasMaxLength(2)
+                        .HasColumnType("nvarchar(2)");
 
                     b.Property<int?>("TecnicoCatastralId")
                         .HasColumnType("int");
@@ -962,13 +970,13 @@ namespace SurveyCat.Backend.Migrations
 
                     b.Property<string>("Brigada")
                         .IsRequired()
-                        .HasMaxLength(10)
-                        .HasColumnType("nvarchar(10)");
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
 
                     b.Property<string>("Codigo")
                         .IsRequired()
-                        .HasMaxLength(10)
-                        .HasColumnType("nvarchar(10)");
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
 
                     b.Property<long>("PersonaId")
                         .HasColumnType("bigint");

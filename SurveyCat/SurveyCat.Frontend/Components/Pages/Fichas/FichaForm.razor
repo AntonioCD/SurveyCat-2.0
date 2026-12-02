@@ -2,6 +2,8 @@
 @using SurveyCat.Shared.Entities
 @using System.ComponentModel.DataAnnotations
 
+<link rel="stylesheet" href="css/FichaForm.css" />
+
 <EditForm EditContext="editContext" OnValidSubmit="HandleValidSubmitInternal">
     <DataAnnotationsValidator />
 
@@ -48,13 +50,13 @@
 
                 <div class="d-flex align-center gap-3">
                     @if (Ficha.Id != 0)
-                    {                       
+                    {
                         <!-- CÓDIGO DE ENCUESTA -->
                         <MudField Label="CÓDIGO DE ENCUESTA"
                                   Variant="Variant.Outlined"
                                   Margin="Margin.Dense"
                                   Class="ma-0"
-                                  Style="min-width: 250px;">
+                                  Style="min-width: 260px;">
                             <MudText Typo="Typo.body1" Color="Color.Primary" Class="fw-bold">
                                 @Ficha.CodEncuesta
                             </MudText>
@@ -90,7 +92,7 @@
                     }
                     else
                     {
-                        <div style="width: 280px;">
+                        <div style="width: 300px;">
                             <MudAutocomplete T="EncuestaAutorizada"
                                              Label="CÓDIGO DE ENCUESTA"
                                              Placeholder="@(loading ? "-- Cargando datos... --" : "-- Seleccione un código --")"
@@ -187,20 +189,21 @@
                                                                  ValueChanged="JornadaChanged"
                                                                  Variant="Variant.Outlined"
                                                                  Margin="Margin.Dense"
-                                                                 Disabled="loading"
+                                                                 Disabled="@(loading || BloquearCamposAutorizados)"
                                                                  Required="true"
                                                                  RequiredError="Jornada es requerida."
                                                                  For="@(() => selectedJornada)"
                                                                  ToStringFunc="@FormatJornada" />
                                             </MudItem>
 
-
                                             <MudItem xs="12" sm="4">
-                                                <MudSelect T="TipoSector" Label="Tipo de Sector"
+                                                <MudSelect T="TipoSector"
+                                                           Label="Tipo de Sector"
                                                            @bind-Value="Ficha.TipoSector"
                                                            For="@(() => Ficha.TipoSector)"
                                                            Variant="Variant.Outlined"
-                                                           Margin="Margin.Dense">
+                                                           Margin="Margin.Dense"
+                                                           Disabled="@(loading || BloquearCamposAutorizados)">
                                                     @foreach (TipoSector item in Enum.GetValues(typeof(TipoSector)))
                                                     {
                                                         <MudSelectItem Value="@item">@item.ToString()</MudSelectItem>
@@ -217,7 +220,7 @@
                                                                  ValueChanged="DepartamentoChangedAsync"
                                                                  Variant="Variant.Outlined"
                                                                  Margin="Margin.Dense"
-                                                                 Disabled="loading"
+                                                                 Disabled="@(loading || BloquearCamposAutorizados)"
                                                                  Required="true"
                                                                  RequiredError="El Departamento es requerido."
                                                                  For="@(() => selectedDepartamento)"
@@ -233,7 +236,7 @@
                                                                  ValueChanged="MunicipioChangedAsync"
                                                                  Variant="Variant.Outlined"
                                                                  Margin="Margin.Dense"
-                                                                 Disabled="loading"
+                                                                 Disabled="@(loading || BloquearCamposAutorizados)"
                                                                  Required="true"
                                                                  RequiredError="El Municipio es requerido."
                                                                  For="@(() => selectedMunicipio)"
@@ -266,7 +269,7 @@
                                                                  ValueChanged="EncuestadorChanged"
                                                                  Variant="Variant.Outlined"
                                                                  Margin="Margin.Dense"
-                                                                 Disabled="loading"
+                                                                 Disabled="@(loading || BloquearCamposAutorizados)"
                                                                  Required="true"
                                                                  RequiredError="El Encuestador es requerido."
                                                                  For="@(() => selectedEncuestador)"
@@ -284,7 +287,7 @@
                                                                  ValueChanged="TecnicoCatastralChanged"
                                                                  Variant="Variant.Outlined"
                                                                  Margin="Margin.Dense"
-                                                                 Disabled="loading"
+                                                                 Disabled="@(loading || BloquearCamposAutorizados)"
                                                                  Required="true"
                                                                  RequiredError="El Técnico es requerido."
                                                                  For="@(() => selectedTecnicoCatastral)"
@@ -302,7 +305,7 @@
                                                                  ValueChanged="SupervisorChanged"
                                                                  Variant="Variant.Outlined"
                                                                  Margin="Margin.Dense"
-                                                                 Disabled="loading"
+                                                                 Disabled="@(loading || BloquearCamposAutorizados)"
                                                                  Required="true"
                                                                  RequiredError="El Jefe de Campo es requerido."
                                                                  For="@(() => selectedSupervisor)"
@@ -329,12 +332,13 @@
                                     <MudCardContent>
                                         <MudGrid Spacing="2">
                                             <MudItem xs="12" sm="4">
-                                                <MudSelect T="TipoEncuesta" Label="Tipo de Parcela"
+                                                <MudSelect T="TipoEncuesta"
+                                                           Label="Tipo de Parcela"
                                                            @bind-Value="Ficha.TipoEncuesta"
                                                            For="@(() => Ficha.TipoEncuesta)"
                                                            Variant="Variant.Outlined"
                                                            Margin="Margin.Dense"
-                                                           Disabled="loading">
+                                                           Disabled="@(loading || BloquearCamposAutorizados)">
                                                     @foreach (TipoEncuesta item in Enum.GetValues(typeof(TipoEncuesta)))
                                                     {
                                                         <MudSelectItem Value="@item">
@@ -365,6 +369,35 @@
                                                               Margin="Margin.Dense"
                                                               Disabled="loading" />
                                             </MudItem>
+
+                                            @if (Ficha.TipoEncuesta == TipoEncuesta.Horizontal)
+                                            {
+                                                <MudItem xs="12" sm="6">
+                                                    <MudTextField Label="Piso"
+                                                                  @bind-Value="Ficha.Piso"
+                                                                  @bind-Value:after="@(() => { Ficha.Piso = LimpiarDigitos(Ficha.Piso, 2); })"
+                                                                  Immediate="true"
+                                                                  MaxLength="2"
+                                                                  InputMode="InputMode.numeric"
+                                                                  For="@(() => Ficha.Piso)"
+                                                                  Variant="Variant.Outlined"
+                                                                  Margin="Margin.Dense"
+                                                                  Disabled="@(loading || BloquearCamposAutorizados)" />
+                                                </MudItem>
+
+                                                <MudItem xs="12" sm="6">
+                                                    <MudTextField Label="Apartamento"
+                                                                  @bind-Value="Ficha.Apartamento"
+                                                                  @bind-Value:after="@(() => { Ficha.Apartamento = LimpiarDigitos(Ficha.Apartamento, 2); })"
+                                                                  Immediate="true"
+                                                                  MaxLength="2"
+                                                                  InputMode="InputMode.numeric"
+                                                                  For="@(() => Ficha.Apartamento)"
+                                                                  Variant="Variant.Outlined"
+                                                                  Margin="Margin.Dense"
+                                                                  Disabled="@(loading || BloquearCamposAutorizados)" />
+                                                </MudItem>
+                                            }
 
                                             <MudItem xs="12" sm="4">
                                                 <MudSelect T="TipoUsoParcela?" Label="Tipo de Uso"
@@ -448,7 +481,7 @@
                                                                  ValueChanged="BarrioComarcaChangedAsync"
                                                                  Variant="Variant.Outlined"
                                                                  Margin="Margin.Dense"
-                                                                 Disabled="loading"
+                                                                 Disabled="@(loading || BloquearCamposAutorizados)"
                                                                  ToStringFunc="@(e => e?.Nombre)" />
                                             </MudItem>
 
@@ -463,7 +496,7 @@
                                                                  Clearable="true"
                                                                  Variant="Variant.Outlined"
                                                                  Margin="Margin.Dense"
-                                                                 Disabled="loading"
+                                                                 Disabled="@(loading || BloquearCamposAutorizados)"
                                                                  ToStringFunc="@(e => e?.Nombre)" />
                                             </MudItem>
 
@@ -847,7 +880,3 @@
         </MudItem>
     </MudGrid>
 </EditForm>
-
-@code {
-    private int activeTabIndex = 0;
-}

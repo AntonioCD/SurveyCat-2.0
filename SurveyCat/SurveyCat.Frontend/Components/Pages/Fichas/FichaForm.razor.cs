@@ -6,6 +6,7 @@ using SurveyCat.Frontend.Repositories;
 using SurveyCat.Shared.Constants;
 using SurveyCat.Shared.Entities;
 using SurveyCat.Shared.Enums;
+using System;
 
 namespace SurveyCat.Frontend.Components.Pages.Fichas;
 
@@ -26,16 +27,14 @@ public partial class FichaForm
 
     #region State & Private Fields
 
-    // Banderas y contexto de edición
     private EditContext editContext = null!;
 
     private bool loading = true;
     private bool isInitialized = false;
     private bool esInformantePropietario = false;
     private long currentFichaId = 0;
-    // La variable activeTabIndex se elimina de aquí porque ya está declarada en FichaForm.razor
+    private int activeTabIndex = 0;
 
-    // Colecciones / Catálogos
     private List<EncuestaAutorizada>? encuestasAutorizadasDisponibles = new();
 
     private List<Diccionario>? diccionarios = new();
@@ -57,7 +56,6 @@ public partial class FichaForm
     private List<PersonalEncuesta>? listaTecnicosCatastrales = new();
     private List<PersonalEncuesta>? listaSupervisores = new();
 
-    // Entidades seleccionadas
     private Persona? informante = new();
 
     private EncuestaAutorizada? selectedEncuestaAutorizada;
@@ -84,35 +82,13 @@ public partial class FichaForm
 
     private bool TieneInformante => Ficha?.InformanteId.HasValue == true && Ficha.InformanteId.Value > 0;
 
+    private bool BloquearCamposAutorizados =>
+    (Ficha?.Id == 0 && selectedEncuestaAutorizada != null) ||
+    (Ficha?.Id != 0 && !string.IsNullOrWhiteSpace(Ficha?.CodEncuesta));
+
     #endregion Computed Properties
 
     #region Lifecycle Methods
-
-    //protected override async Task OnParametersSetAsync()
-    //{
-    //    var uri = new Uri(NavigationManager.Uri);
-    //    var query = System.Web.HttpUtility.ParseQueryString(uri.Query);
-    //    if (int.TryParse(query.Get("tab"), out int tabIndex))
-    //    {
-    //        activeTabIndex = tabIndex;
-    //    }
-
-    //    if (Ficha == null)
-    //    {
-    //        Ficha = new Ficha();
-    //    }
-
-    //    if (editContext == null || editContext.Model != Ficha)
-    //    {
-    //        editContext = new EditContext(Ficha);
-    //    }
-
-    //    // Cargar si es la primera vez o si el informante no se ha sincronizado correctamente
-    //    if (!isInitialized || (Ficha.Id != 0 && Ficha.InformanteId > 0 && (informante == null || informante.Id != Ficha.InformanteId)))
-    //    {
-    //        await LoadDataAsync();
-    //    }
-    //}
 
     protected override async Task OnParametersSetAsync()
     {
@@ -133,7 +109,6 @@ public partial class FichaForm
             editContext = new EditContext(Ficha);
         }
 
-        // Cargar si no se ha inicializado O si el ID de la Ficha cambió (de 0 al ID real cargado de la API)
         if (!isInitialized || (Ficha.Id != 0 && Ficha.Id != currentFichaId))
         {
             currentFichaId = Ficha.Id;
@@ -185,9 +160,9 @@ public partial class FichaForm
                     informante = await GetPersonaDetails(Ficha.InformanteId.Value);
                 }
 
-                if (!string.IsNullOrWhiteSpace(Ficha.CodEncuesta) && Ficha.CodEncuesta.Length >= 4)
+                if (!string.IsNullOrWhiteSpace(Ficha.CodEncuesta) && Ficha.CodEncuesta.Length >= 17)
                 {
-                    Ficha.Consecutivo = Ficha.CodEncuesta.Substring(Ficha.CodEncuesta.Length - 4);
+                    Ficha.Consecutivo = Ficha.CodEncuesta.Substring(13, 4);
                 }
             }
             else
@@ -391,6 +366,11 @@ public partial class FichaForm
         if (encuestaAutorizada == null) return;
 
         selectedEncuestaAutorizada = encuestaAutorizada;
+
+        selectedJornada = jornadas?.FirstOrDefault(j => j.Id == encuestaAutorizada.JornadaId)
+                          ?? encuestaAutorizada.Jornada;
+        if (selectedJornada != null) Ficha.JornadaId = selectedJornada.Id;
+
         selectedDepartamento = encuestaAutorizada.Municipio?.Departamento;
 
         selectedMunicipio = encuestaAutorizada.Municipio;
@@ -413,13 +393,21 @@ public partial class FichaForm
 
         Ficha.TipoSector = encuestaAutorizada.TipoSector;
         Ficha.CodEncuesta = encuestaAutorizada.CodEncuesta;
+        Ficha.TipoEncuesta = ResolverTipoEncuestaPorCodigo(encuestaAutorizada.CodEncuesta);
 
-        Ficha.TipoEncuesta = encuestaAutorizada.CodEncuesta.Length == 17
-            ? TipoEncuesta.Unificada
-            : TipoEncuesta.Horizontal;
+        var codigo = encuestaAutorizada.CodEncuesta?.Trim() ?? string.Empty;
+        Ficha.Piso = !string.IsNullOrWhiteSpace(encuestaAutorizada.Piso)
+            ? encuestaAutorizada.Piso.Trim()
+            : (codigo.Length == 23 ? codigo.Substring(19, 2) : null);
 
+        Ficha.Apartamento = !string.IsNullOrWhiteSpace(encuestaAutorizada.Apartamento)
+            ? encuestaAutorizada.Apartamento.Trim()
+            : (codigo.Length == 23 ? codigo.Substring(21, 2) : null);
+
+        editContext?.NotifyFieldChanged(FieldIdentifier.Create(() => Ficha.JornadaId));
         editContext?.NotifyFieldChanged(FieldIdentifier.Create(() => Ficha.MunicipioId));
         editContext?.NotifyFieldChanged(FieldIdentifier.Create(() => Ficha.CodEncuesta));
+        editContext?.NotifyFieldChanged(FieldIdentifier.Create(() => Ficha.TipoEncuesta));
 
         StateHasChanged();
     }
@@ -572,6 +560,29 @@ public partial class FichaForm
     #endregion Selection Handlers
 
     #region Search / Autocomplete Methods
+
+    private static TipoEncuesta ResolverTipoEncuestaPorCodigo(string? codEncuesta)
+    {
+        if (!string.IsNullOrWhiteSpace(codEncuesta) &&
+            codEncuesta.Contains("PH", StringComparison.OrdinalIgnoreCase))
+        {
+            return TipoEncuesta.Horizontal;
+        }
+
+        return TipoEncuesta.Unificada;
+    }
+
+    private static string? LimpiarDigitos(string? valor, int maxLongitud)
+    {
+        if (string.IsNullOrEmpty(valor))
+            return null;
+
+        var digitos = new string(valor.Where(char.IsDigit).ToArray());
+        if (string.IsNullOrEmpty(digitos))
+            return null;
+
+        return digitos.Length <= maxLongitud ? digitos : digitos[..maxLongitud];
+    }
 
     private async Task<IEnumerable<EncuestaAutorizada>> SearchEncuestaAutorizada(string searchText, CancellationToken token)
     {

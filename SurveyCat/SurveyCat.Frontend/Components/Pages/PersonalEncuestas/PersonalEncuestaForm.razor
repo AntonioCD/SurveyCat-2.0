@@ -127,8 +127,10 @@
                         <MudItem xs="12" sm="6" md="4">
                             <MudTextField Label="Código de Técnico"
                                           @bind-Value="PersonalEncuesta.Codigo"
-                                          @bind-Value:after="() => PersonalEncuesta.Codigo = PersonalEncuesta.Codigo?.ToUpper()"
+                                          @bind-Value:after="@(() => PersonalEncuesta.Codigo = SoloTresDigitos(PersonalEncuesta.Codigo))"
                                           Immediate="true"
+                                          MaxLength="3"
+                                          InputMode="InputMode.numeric"
                                           For="@(() => PersonalEncuesta.Codigo)"
                                           Variant="Variant.Outlined"
                                           Margin="Margin.Dense"
@@ -139,8 +141,10 @@
                         <MudItem xs="12" sm="6" md="4">
                             <MudTextField Label="Código de Brigada"
                                           @bind-Value="PersonalEncuesta.Brigada"
-                                          @bind-Value:after="() => PersonalEncuesta.Brigada = PersonalEncuesta.Brigada?.ToUpper()"
+                                          @bind-Value:after="@(() => PersonalEncuesta.Brigada = SoloTresDigitos(PersonalEncuesta.Brigada))"
                                           Immediate="true"
+                                          MaxLength="3"
+                                          InputMode="InputMode.numeric"
                                           For="@(() => PersonalEncuesta.Brigada)"
                                           Variant="Variant.Outlined"
                                           Margin="Margin.Dense"

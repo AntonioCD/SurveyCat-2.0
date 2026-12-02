@@ -26,13 +26,15 @@ namespace SurveyCat.Shared.Entities
         public User? User { get; set; }
 
         [Display(Name = "Código")]
-        [MaxLength(10, ErrorMessage = "El campo {0} no puede tener mas de {1} caracteres.")]
         [Required(ErrorMessage = "El campo {0} es obligatorio.")]
+        [StringLength(3, MinimumLength = 3, ErrorMessage = "El campo {0} debe tener exactamente {1} dígitos.")]
+        [RegularExpression(@"^\d{3}$", ErrorMessage = "El campo {0} solo debe contener números (3 dígitos).")]
         public string Codigo { get; set; } = null!;
 
         [Display(Name = "Brigada")]
-        [MaxLength(10, ErrorMessage = "El campo {0} no puede tener mas de {1} caracteres.")]
         [Required(ErrorMessage = "El campo {0} es obligatorio.")]
+        [StringLength(3, MinimumLength = 3, ErrorMessage = "El campo {0} debe tener exactamente {1} dígitos.")]
+        [RegularExpression(@"^\d{3}$", ErrorMessage = "El campo {0} solo debe contener números (3 dígitos).")]
         public string Brigada { get; set; } = null!;
 
         [Display(Name = "Rol")]

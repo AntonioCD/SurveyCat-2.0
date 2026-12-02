@@ -46,6 +46,12 @@ namespace SurveyCat.Shared.Entities
 
         public Caserio? Caserio { get; set; }
 
+        [MaxLength(2)]
+        public string? Piso { get; set; }
+
+        [MaxLength(2)]
+        public string? Apartamento { get; set; }
+
         // =========================================
         // PERSONAL
         // =========================================

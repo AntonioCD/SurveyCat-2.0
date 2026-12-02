@@ -4,6 +4,7 @@ using MudBlazor;
 using SurveyCat.Frontend.Repositories;
 using SurveyCat.Shared.Entities;
 using SurveyCat.Shared.Enums;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
 namespace SurveyCat.Frontend.Components.Pages.EncuestasAutorizadas;
@@ -32,6 +33,9 @@ public partial class EncuestaAutorizadaForm
     private PersonalEncuesta? selectedTecnicoCatastral;
     private PersonalEncuesta? selectedSupervisor;
 
+    private TipoEncuesta tipoEncuestaSeleccionado = TipoEncuesta.Unificada;
+    private string consecutivo = string.Empty;
+
     [Inject] private ISnackbar Snackbar { get; set; } = null!;
     [Inject] private IRepository Repository { get; set; } = null!;
     [Inject] private IDialogService DialogService { get; set; } = null!;
@@ -56,7 +60,6 @@ public partial class EncuestaAutorizadaForm
             editContext = new EditContext(EncuestaAutorizada);
         }
 
-        // Disparar carga asíncrona sin bloquear el render
         _ = LoadDataAsync();
     }
 
@@ -66,21 +69,22 @@ public partial class EncuestaAutorizadaForm
 
         try
         {
-            // Cargar departamentos primero
             await LoadJornadasAsync();
             await LoadDepartamentosAsync();
             await LoadPersonalEncuestaAsync();
 
             if (EncuestaAutorizada.Id != 0)
             {
-                // Si es edición, cargar los datos relacionados
                 await LoadRelatedDataForEditAsync();
 
-                //Asignar valores
+                selectedJornada = jornadas?.FirstOrDefault(j => j.Id == EncuestaAutorizada.JornadaId) ?? EncuestaAutorizada.Jornada;
                 selectedEncuestador = EncuestaAutorizada.Encuestador;
                 selectedTecnicoCatastral = EncuestaAutorizada.TecnicoCatastral;
                 selectedSupervisor = EncuestaAutorizada.Coordinador;
             }
+
+            HidratarCamposDesdeCodigoExistente();
+            RecalcularYGuardarCodigo();
         }
         finally
         {
@@ -90,11 +94,178 @@ public partial class EncuestaAutorizadaForm
         }
     }
 
+    private void HidratarCamposDesdeCodigoExistente()
+    {
+        var codigoActual = EncuestaAutorizada.CodEncuesta?.Trim() ?? string.Empty;
+
+        if (!string.IsNullOrWhiteSpace(EncuestaAutorizada.Piso) ||
+            !string.IsNullOrWhiteSpace(EncuestaAutorizada.Apartamento) ||
+            codigoActual.Contains("PH", StringComparison.OrdinalIgnoreCase) ||
+            codigoActual.Length == 23)
+        {
+            tipoEncuestaSeleccionado = TipoEncuesta.Horizontal;
+        }
+        else if (codigoActual.Length == 17)
+        {
+            tipoEncuestaSeleccionado = TipoEncuesta.Unificada;
+        }
+
+        if (codigoActual.Length >= 17)
+        {
+            consecutivo = codigoActual.Substring(13, 4);
+        }
+
+        if (string.IsNullOrWhiteSpace(EncuestaAutorizada.Piso) && codigoActual.Length == 23)
+        {
+            EncuestaAutorizada.Piso = codigoActual.Substring(19, 2);
+        }
+
+        if (string.IsNullOrWhiteSpace(EncuestaAutorizada.Apartamento) && codigoActual.Length == 23)
+        {
+            EncuestaAutorizada.Apartamento = codigoActual.Substring(21, 2);
+        }
+    }
+
+    private bool EsParcelaUnificada() => tipoEncuestaSeleccionado == TipoEncuesta.Unificada;
+
+    private bool EsPropiedadHorizontal() => tipoEncuestaSeleccionado == TipoEncuesta.Horizontal;
+
+    private int GetLongitudEsperada() => EsPropiedadHorizontal() ? 23 : 17;
+
+    private string GetAyudaFormatoCodigo()
+    {
+        if (EsPropiedadHorizontal())
+            return "Se arma automáticamente (23 caracteres): [URB|RUR (3)] + [Municipio (4)] + [Brigada (3)] + [Técnico (3)] + [Consecutivo (4)] + PH + [Piso (2)] + [Apartamento (2)].";
+
+        if (EsParcelaUnificada())
+            return "Se arma automáticamente (17 caracteres): [URB|RUR (3)] + [Municipio (4)] + [Brigada (3)] + [Técnico (3)] + [Consecutivo (4)].";
+
+        return "Seleccione el tipo de parcela y complete los datos para generar el código automáticamente.";
+    }
+
+    private static string PrefijoSector(TipoSector tipoSector)
+    {
+        var label = tipoSector.ToString().ToUpperInvariant();
+        return ((int)tipoSector == 1 || label.Contains("URB")) ? "URB" : "RUR";
+    }
+
+    private static string NormalizarDigitos(string? raw, int longitud)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+            return string.Empty;
+
+        var soloDigitos = Regex.Replace(raw, @"[^0-9]", string.Empty);
+        return soloDigitos.Length == longitud ? soloDigitos : string.Empty;
+    }
+
+    private void RecalcularYGuardarCodigo()
+    {
+        var esUnificada = EsParcelaUnificada();
+        var esHorizontal = EsPropiedadHorizontal();
+
+        if (!esUnificada && !esHorizontal)
+        {
+            EncuestaAutorizada.CodEncuesta = string.Empty;
+            EncuestaAutorizada.Piso = null;
+            EncuestaAutorizada.Apartamento = null;
+            editContext?.NotifyFieldChanged(FieldIdentifier.Create(() => EncuestaAutorizada.CodEncuesta));
+            return;
+        }
+
+        if (!esHorizontal)
+        {
+            EncuestaAutorizada.Piso = null;
+            EncuestaAutorizada.Apartamento = null;
+        }
+
+        var sectorCode = PrefijoSector(EncuestaAutorizada.TipoSector);
+        var muniCode = NormalizarDigitos(selectedMunicipio?.CodMuni, 4);
+        var brigadaCode = NormalizarDigitos(selectedTecnicoCatastral?.Brigada, 3);
+        var tecnicoCode = NormalizarDigitos(selectedTecnicoCatastral?.Codigo, 3);
+        var consecutivoCode = NormalizarDigitos(consecutivo, 4);
+
+        var baseValida =
+            !string.IsNullOrEmpty(sectorCode) &&
+            !string.IsNullOrEmpty(muniCode) &&
+            !string.IsNullOrEmpty(brigadaCode) &&
+            !string.IsNullOrEmpty(tecnicoCode) &&
+            !string.IsNullOrEmpty(consecutivoCode);
+
+        string nuevoCodigo = string.Empty;
+
+        if (baseValida)
+        {
+            var codigoBase = $"{sectorCode}{muniCode}{brigadaCode}{tecnicoCode}{consecutivoCode}";
+
+            if (esUnificada)
+            {
+                nuevoCodigo = codigoBase;
+            }
+            else if (esHorizontal)
+            {
+                var pisoCode = NormalizarDigitos(EncuestaAutorizada.Piso, 2);
+                var aptoCode = NormalizarDigitos(EncuestaAutorizada.Apartamento, 2);
+
+                if (!string.IsNullOrEmpty(pisoCode) && !string.IsNullOrEmpty(aptoCode))
+                {
+                    nuevoCodigo = $"{codigoBase}PH{pisoCode}{aptoCode}";
+                }
+            }
+        }
+
+        EncuestaAutorizada.CodEncuesta = nuevoCodigo;
+        editContext?.NotifyFieldChanged(FieldIdentifier.Create(() => EncuestaAutorizada.CodEncuesta));
+    }
+
+    private void TipoSectorChanged(TipoSector tipoSector)
+    {
+        EncuestaAutorizada.TipoSector = tipoSector;
+        editContext?.NotifyFieldChanged(FieldIdentifier.Create(() => EncuestaAutorizada.TipoSector));
+        RecalcularYGuardarCodigo();
+    }
+
+    private void TipoEncuestaChanged(TipoEncuesta tipoEncuesta)
+    {
+        tipoEncuestaSeleccionado = tipoEncuesta;
+
+        if (!EsPropiedadHorizontal())
+        {
+            EncuestaAutorizada.Piso = null;
+            EncuestaAutorizada.Apartamento = null;
+        }
+
+        RecalcularYGuardarCodigo();
+    }
+
+    private void ConsecutivoChanged(string? valor)
+    {
+        var digitos = Regex.Replace(valor ?? string.Empty, @"[^0-9]", string.Empty);
+        consecutivo = digitos.Length <= 4 ? digitos : digitos[..4];
+        RecalcularYGuardarCodigo();
+    }
+
+    private void PisoChanged(string? valor)
+    {
+        var digitos = Regex.Replace(valor ?? string.Empty, @"[^0-9]", string.Empty);
+        var limpio = digitos.Length <= 2 ? digitos : digitos[..2];
+        EncuestaAutorizada.Piso = string.IsNullOrEmpty(limpio) ? null : limpio;
+        editContext?.NotifyFieldChanged(FieldIdentifier.Create(() => EncuestaAutorizada.Piso));
+        RecalcularYGuardarCodigo();
+    }
+
+    private void ApartamentoChanged(string? valor)
+    {
+        var digitos = Regex.Replace(valor ?? string.Empty, @"[^0-9]", string.Empty);
+        var limpio = digitos.Length <= 2 ? digitos : digitos[..2];
+        EncuestaAutorizada.Apartamento = string.IsNullOrEmpty(limpio) ? null : limpio;
+        editContext?.NotifyFieldChanged(FieldIdentifier.Create(() => EncuestaAutorizada.Apartamento));
+        RecalcularYGuardarCodigo();
+    }
+
     private async Task LoadRelatedDataForEditAsync()
     {
         try
         {
-            // 1. Obtener el Municipio completo desde el API
             if (EncuestaAutorizada.MunicipioId > 0)
             {
                 var municipioResponse = await Repository.GetAsync<Municipio>($"/api/municipios/{EncuestaAutorizada.MunicipioId}");
@@ -102,23 +273,17 @@ public partial class EncuestaAutorizadaForm
                 {
                     var municipio = municipioResponse.Response;
 
-                    // 2. Obtener el Departamento del Municipio
                     if (municipio.DepartamentoId > 0)
                     {
                         var deptoResponse = await Repository.GetAsync<Departamento>($"/api/departamentos/{municipio.DepartamentoId}");
                         if (!deptoResponse.Error && deptoResponse.Response != null)
                         {
                             selectedDepartamento = deptoResponse.Response;
-
-                            // 3. Cargar los municipios del departamento seleccionado
                             await LoadMunicipiosAsync(selectedDepartamento.Id);
-
-                            // 4. Seleccionar el municipio correcto de la lista
                             selectedMunicipio = municipios?.FirstOrDefault(m => m.Id == EncuestaAutorizada.MunicipioId);
 
                             if (selectedMunicipio != null)
                             {
-                                // 5. Si tiene Barrio/Comarca, cargarlo
                                 if (EncuestaAutorizada.BarrioComarcaId.HasValue && EncuestaAutorizada.BarrioComarcaId.Value > 0)
                                 {
                                     await LoadBarriosComarcasAsync(selectedMunicipio.Id);
@@ -126,7 +291,6 @@ public partial class EncuestaAutorizadaForm
 
                                     if (selectedBarrioComarca != null)
                                     {
-                                        // 6. Si tiene Caserio, cargarlo
                                         if (EncuestaAutorizada.CaserioId.HasValue && EncuestaAutorizada.CaserioId.Value > 0)
                                         {
                                             await LoadCaseriosAsync(selectedBarrioComarca.Id);
@@ -233,7 +397,6 @@ public partial class EncuestaAutorizadaForm
         EncuestaAutorizada.JornadaId = jornada?.Id ?? 0;
     }
 
-
     private async Task DepartamentoChangedAsync(Departamento departamento)
     {
         if (departamento == null)
@@ -247,12 +410,12 @@ public partial class EncuestaAutorizadaForm
         barriosComarcas = null;
         caserios = null;
 
-        // Limpiar los IDs
         EncuestaAutorizada.MunicipioId = 0;
         EncuestaAutorizada.BarrioComarcaId = null;
         EncuestaAutorizada.CaserioId = null;
 
         await LoadMunicipiosAsync(departamento.Id);
+        RecalcularYGuardarCodigo();
     }
 
     private async Task MunicipioChangedAsync(Municipio municipio)
@@ -267,37 +430,19 @@ public partial class EncuestaAutorizadaForm
         barriosComarcas = null;
         caserios = null;
 
-        // Limpiar los IDs
         EncuestaAutorizada.BarrioComarcaId = null;
         EncuestaAutorizada.CaserioId = null;
 
         await LoadBarriosComarcasAsync(municipio.Id);
+        RecalcularYGuardarCodigo();
     }
-
-    //private async Task BarrioComarcaChangedAsync(BarrioComarca barrioComarca)
-    //{
-    //    if (barrioComarca == null)
-    //        return;
-
-    //    selectedBarrioComarca = barrioComarca;
-    //    EncuestaAutorizada.BarrioComarcaId = barrioComarca.Id;
-    //    selectedCaserio = null;
-    //    caserios = null;
-
-    //    // Limpiar el ID
-    //    EncuestaAutorizada.CaserioId = null;
-
-    //    await LoadCaseriosAsync(barrioComarca.Id);
-    //}
 
     private async Task BarrioComarcaChangedAsync(BarrioComarca barrioComarca)
     {
-        // 1. Limpiar siempre la selección del Caserío anterior
         selectedCaserio = null;
         caserios = null;
         EncuestaAutorizada.CaserioId = null;
 
-        // 2. Si se limpió el autocomplete de Barrio/Comarca
         if (barrioComarca == null)
         {
             selectedBarrioComarca = null;
@@ -308,7 +453,6 @@ public partial class EncuestaAutorizadaForm
         selectedBarrioComarca = barrioComarca;
         EncuestaAutorizada.BarrioComarcaId = barrioComarca.Id;
 
-        // 3. Solo cargar caseríos si es una Comarca (EsBarrio == false)
         if (!barrioComarca.EsBarrio)
         {
             await LoadCaseriosAsync(barrioComarca.Id);
@@ -334,6 +478,7 @@ public partial class EncuestaAutorizadaForm
     {
         selectedTecnicoCatastral = tecnicoCatastral;
         EncuestaAutorizada.TecnicoCatastralId = tecnicoCatastral?.Id ?? 0;
+        RecalcularYGuardarCodigo();
     }
 
     private void SupervisorChanged(PersonalEncuesta supervisor)
@@ -352,7 +497,6 @@ public partial class EncuestaAutorizadaForm
             .Where(c => c.Nombre.Contains(searchText, StringComparison.InvariantCultureIgnoreCase) || c.CodJornada.Contains(searchText, StringComparison.InvariantCultureIgnoreCase))
             .ToList();
     }
-
 
     private async Task<IEnumerable<Departamento>> SearchDepartamento(string searchText, CancellationToken token)
     {

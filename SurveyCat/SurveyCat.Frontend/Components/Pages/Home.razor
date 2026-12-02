@@ -196,21 +196,18 @@ else
                                     <MudTd DataLabel="Departamento">@fila.Departamento</MudTd>
                                     <MudTd DataLabel="Fecha">@fila.FechaEncuesta</MudTd>
                                     <MudTd DataLabel="Estado">
-                                        <MudChip T="string"
-                                                 Color="@(fila.Estado == "Completada" || fila.Estado == "Aprobada" ? Color.Success : fila.Estado == "En Corrección" ? Color.Error : Color.Warning)"
-                                                 Size="Size.Small"
-                                                 Variant="Variant.Outlined">
-                                            @fila.Estado
-                                        </MudChip>
+                                        <span class="home-status-pill @GetEstadoCssClass(fila.Estado)">
+                                            <span class="home-status-dot" aria-hidden="true"></span>
+                                            <span>@(string.IsNullOrWhiteSpace(fila.Estado) ? "SD" : fila.Estado)</span>
+                                        </span>
                                     </MudTd>
                                     <MudTd DataLabel="Acciones" Class="text-center">
-                                        <MudButton Variant="Variant.Text"
-                                                   Color="Color.Primary"
-                                                   Size="Size.Small"
-                                                   StartIcon="@Icons.Material.Filled.Visibility"
-                                                   Href="@($"/fichas/edit/{fila.Id}")">
-                                            Ir
-                                        </MudButton>
+                                        <a href="@($"/fichas/edit/{fila.Id}")"
+                                           class="home-go-btn"
+                                           title="Abrir ficha @fila.Codigo">
+                                            <span>Ir</span>
+                                            <span class="home-go-arrow" aria-hidden="true">›</span>
+                                        </a>
                                     </MudTd>
                                 </RowTemplate>
                             </MudTable>
@@ -220,6 +217,33 @@ else
             </AuthorizeView>
         </Authorized>
     </AuthorizeView>
+}
+
+@code {
+    private static string GetEstadoCssClass(string? estado)
+    {
+        if (string.IsNullOrWhiteSpace(estado))
+            return "status-neutral";
+
+        if (estado.Contains("Aprobad", StringComparison.OrdinalIgnoreCase) ||
+            estado.Contains("Completad", StringComparison.OrdinalIgnoreCase) ||
+            estado.Contains("Digitado", StringComparison.OrdinalIgnoreCase))
+            return "status-success";
+
+        if (estado.Contains("Correcci", StringComparison.OrdinalIgnoreCase) ||
+            estado.Contains("Rechazad", StringComparison.OrdinalIgnoreCase))
+            return "status-error";
+
+        if (estado.Contains("Calidad", StringComparison.OrdinalIgnoreCase) ||
+            estado.Contains("Revisi", StringComparison.OrdinalIgnoreCase))
+            return "status-warning";
+
+        if (estado.Contains("Digitaci", StringComparison.OrdinalIgnoreCase) ||
+            estado.Contains("Enviad", StringComparison.OrdinalIgnoreCase))
+            return "status-info";
+
+        return "status-neutral";
+    }
 }
 
 <style>
@@ -256,5 +280,106 @@ else
         bottom: 0;
         background-size: 100% 100%, 24px 24px;
         z-index: 2;
+    }
+
+    /* Pill de estado ligero y moderno */
+    .home-status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 24px;
+        padding: 0 10px;
+        border-radius: 999px;
+        border: 1px solid transparent;
+        font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        font-size: 0.75rem;
+        font-weight: 600;
+        line-height: 1;
+        white-space: nowrap;
+    }
+
+    .home-status-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background-color: currentColor;
+        flex-shrink: 0;
+    }
+
+    .home-status-pill.status-info {
+        background-color: #eff6ff;
+        border-color: #93c5fd;
+        color: #1d4ed8;
+    }
+
+    .home-status-pill.status-success {
+        background-color: #ecfdf5;
+        border-color: #6ee7b7;
+        color: #047857;
+    }
+
+    .home-status-pill.status-warning {
+        background-color: #fffbeb;
+        border-color: #fcd34d;
+        color: #b45309;
+    }
+
+    .home-status-pill.status-error {
+        background-color: #fef2f2;
+        border-color: #fca5a5;
+        color: #b91c1c;
+    }
+
+    .home-status-pill.status-neutral {
+        background-color: #f8fafc;
+        border-color: #cbd5e1;
+        color: #475569;
+    }
+
+    /* Botón "Ir" compacto y alineado al estilo moderno de la tabla */
+    .home-go-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        min-width: 54px;
+        height: 28px;
+        padding: 0 10px;
+        border-radius: 6px;
+        border: 1px solid #93c5fd;
+        background-color: #eff6ff;
+        color: #1d4ed8;
+        font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        font-size: 0.8125rem;
+        font-weight: 600;
+        line-height: 1;
+        text-decoration: none;
+        transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
+    }
+
+        .home-go-btn:hover {
+            border-color: #2563eb;
+            background-color: #dbeafe;
+            color: #1e40af;
+            transform: translateY(-1px);
+        }
+
+        .home-go-btn:active {
+            transform: translateY(0);
+        }
+
+        .home-go-btn:focus-visible {
+            outline: 2px solid #2563eb;
+            outline-offset: 1px;
+        }
+
+    .home-go-arrow {
+        font-size: 0.9rem;
+        line-height: 1;
+        transition: transform 0.15s ease;
+    }
+
+    .home-go-btn:hover .home-go-arrow {
+        transform: translateX(2px);
     }
 </style>

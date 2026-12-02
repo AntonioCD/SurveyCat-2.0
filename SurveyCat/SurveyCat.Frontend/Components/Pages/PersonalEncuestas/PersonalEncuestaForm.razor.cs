@@ -52,38 +52,14 @@ public partial class PersonalEncuestaForm
         }
     }
 
-    //private async Task LoadPersonasAsync()
-    //{
-    //    var responseHttp = await Repository.GetAsync<List<Persona>>("/api/personas/combo");
+    private static string SoloTresDigitos(string? valor)
+    {
+        if (string.IsNullOrEmpty(valor))
+            return string.Empty;
 
-    //    if (responseHttp.Error)
-    //    {
-    //        var message = await responseHttp.GetErrorMessageAsync();
-    //        Snackbar.Add(message!, Severity.Error);
-    //        return;
-    //    }
-
-    //    personas = responseHttp.Response;
-    //}
-
-    //private void PersonaChangedAsync(Persona persona)
-    //{
-    //    selectedPersona = persona;
-    //    PersonalEncuesta.PersonaId = persona.Id;
-    //}
-
-    //private async Task<IEnumerable<Persona>> SearchPersona(string searchText, CancellationToken token)
-    //{
-    //    await Task.Delay(5);
-    //    if (string.IsNullOrWhiteSpace(searchText))
-    //    {
-    //        return personas!;
-    //    }
-
-    //    return personas!
-    //        .Where(c => c.NombreCompleto.Contains(searchText, StringComparison.InvariantCultureIgnoreCase))
-    //        .ToList();
-    //}
+        var digitos = new string(valor.Where(char.IsDigit).ToArray());
+        return digitos.Length <= 3 ? digitos : digitos[..3];
+    }
 
     private async Task ShowModalPersonaSearchAsync()
     {

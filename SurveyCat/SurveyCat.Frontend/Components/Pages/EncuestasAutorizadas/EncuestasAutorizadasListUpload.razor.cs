@@ -10,6 +10,8 @@ using System;
 using System.Net;
 using System.Security.Claims;
 using System.Text;
+using System.Text.RegularExpressions;
+using static Microsoft.EntityFrameworkCore.DbLoggerCategory.Model;
 
 namespace SurveyCat.Frontend.Components.Pages.EncuestasAutorizadas;
 
@@ -72,13 +74,11 @@ public partial class EncuestasAutorizadasListUpload
 
             if (authUser.Identity is { IsAuthenticated: true })
             {
-                // Obtener el username correctamente
                 var userName = authUser.Identity?.Name
                                ?? authUser.FindFirst(ClaimTypes.Name)?.Value;
 
                 if (!string.IsNullOrEmpty(userName))
                 {
-                    // Buscar el usuario por nombre de usuario
                     var responseHttp = await Repository.GetAsync<User>($"/api/accounts");
                     if (responseHttp.Error)
                     {
@@ -93,7 +93,7 @@ public partial class EncuestasAutorizadasListUpload
                     }
 
                     user = responseHttp.Response;
-                    usuarioId = user!.Id; // Asignar el ID del usuario
+                    usuarioId = user!.Id;
                 }
             }
         }
@@ -130,8 +130,99 @@ public partial class EncuestasAutorizadasListUpload
                selectedJornada != null &&
                selectedDepartamento != null &&
                selectedMunicipio != null &&
-               selectedBarrioComarca != null &&
+               selectedTecnicoCatastral != null &&
+               selectedSupervisor != null &&
                codigosCargados.Any();
+    }
+
+    private bool PuedeCargarRegistros()
+    {
+        return !procesandoArchivo &&
+               IsFormValid() &&
+               codigosCargados.Any() &&
+               mostrarVistaPrevia &&
+               vistaPrevia.Count == codigosCargados.Count &&
+               vistaPrevia.All(x => x.EsValido);
+    }
+
+    private static string PrefijoSector(TipoSector tipoSector)
+    {
+        var label = tipoSector.ToString().ToUpperInvariant();
+        return ((int)tipoSector == 1 || label.Contains("URB")) ? "URB" : "RUR";
+    }
+
+    private static string SoloDigitos(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+            return string.Empty;
+
+        return Regex.Replace(raw, @"[^0-9]", string.Empty);
+    }
+
+    private (bool EsValido, string Mensaje) ValidarCodigoContraFormulario(string codigoRaw)
+    {
+        var codigo = codigoRaw?.Trim().ToUpperInvariant() ?? string.Empty;
+
+        if (codigo.Length != 17 && codigo.Length != 23)
+        {
+            return (false, $"Longitud inválida ({codigo.Length}): debe tener 17 o 23 caracteres.");
+        }
+
+        var sectorEsperado = PrefijoSector(tipoSectorSeleccionado);
+        var sectorCodigo = codigo[..3];
+        if (!string.Equals(sectorCodigo, sectorEsperado, StringComparison.OrdinalIgnoreCase))
+        {
+            return (false, $"Sector no coincide (código: {sectorCodigo}, seleccionado: {sectorEsperado}).");
+        }
+
+        var muniEsperado = SoloDigitos(selectedMunicipio?.CodMuni);
+        if (string.IsNullOrEmpty(muniEsperado) || muniEsperado.Length != 4)
+        {
+            return (false, "El municipio seleccionado no tiene un CodMuni válido de 4 dígitos.");
+        }
+
+        var muniCodigo = codigo.Substring(3, 4);
+        if (!string.Equals(muniCodigo, muniEsperado, StringComparison.Ordinal))
+        {
+            return (false, $"Municipio no coincide (código: {muniCodigo}, esperado: {muniEsperado} de {selectedMunicipio!.Nombre}).");
+        }
+
+        var brigadaEsperada = SoloDigitos(selectedTecnicoCatastral?.Brigada);
+        var tecnicoEsperado = SoloDigitos(selectedTecnicoCatastral?.Codigo);
+        if (string.IsNullOrEmpty(brigadaEsperada) || string.IsNullOrEmpty(tecnicoEsperado))
+        {
+            return (false, "El técnico catastral seleccionado no tiene Brigada o Código configurados.");
+        }
+
+        var brigadaCodigo = codigo.Substring(7, 3);
+        var tecnicoCodigo = codigo.Substring(10, 3);
+        if (!string.Equals(brigadaCodigo, brigadaEsperada, StringComparison.Ordinal) ||
+            !string.Equals(tecnicoCodigo, tecnicoEsperado, StringComparison.Ordinal))
+        {
+            return (false, $"Técnico/Brigada no coincide (código: {brigadaCodigo}-{tecnicoCodigo}, esperado: {brigadaEsperada}-{tecnicoEsperado}).");
+        }
+
+        var consecutivoCodigo = codigo.Substring(13, 4);
+        if (!Regex.IsMatch(consecutivoCodigo, @"^\d{4}$"))
+        {
+            return (false, $"Consecutivo inválido ({consecutivoCodigo}): debe tener 4 dígitos.");
+        }
+
+        if (codigo.Length == 23)
+        {
+            var marcadorPh = codigo.Substring(17, 2);
+            var pisoCodigo = codigo.Substring(19, 2);
+            var aptoCodigo = codigo.Substring(21, 2);
+
+            if (!string.Equals(marcadorPh, "PH", StringComparison.Ordinal) ||
+                !Regex.IsMatch(pisoCodigo, @"^\d{2}$") ||
+                !Regex.IsMatch(aptoCodigo, @"^\d{2}$"))
+            {
+                return (false, "Formato de Propiedad Horizontal inválido (se espera PH + 2 dígitos piso + 2 dígitos apto).");
+            }
+        }
+
+        return (true, "Ok");
     }
 
     private async Task OnFileSelected(InputFileChangeEventArgs e)
@@ -169,7 +260,6 @@ public partial class EncuestasAutorizadasListUpload
             vistaPrevia.Clear();
             mostrarVistaPrevia = false;
 
-            // Configurar encoding para Excel
             System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
 
             using (var stream = new MemoryStream())
@@ -188,20 +278,11 @@ public partial class EncuestasAutorizadasListUpload
                         return;
                     }
 
-                    // Mostrar los nombres de columnas para depuración
-                    Console.WriteLine("Columnas encontradas:");
-                    for (int col = 0; col < table.Columns.Count; col++)
-                    {
-                        Console.WriteLine($"Columna {col}: '{table.Columns[col].ColumnName}'");
-                    }
-
-                    // Buscar la columna que contenga "encuesta" (sin importar mayúsculas/minúsculas)
                     int columnaCodigo = -1;
                     for (int col = 0; col < table.Columns.Count; col++)
                     {
                         var header = table.Columns[col].ColumnName?.Trim() ?? "";
 
-                        // Buscar cualquier variación de "código encuesta"
                         if (!string.IsNullOrEmpty(header) &&
                             (header.Contains("encuesta", StringComparison.OrdinalIgnoreCase) ||
                              header.Contains("código", StringComparison.OrdinalIgnoreCase) ||
@@ -214,11 +295,9 @@ public partial class EncuestasAutorizadasListUpload
                         }
                     }
 
-                    // Si no encontró por nombre, usar la primera columna
                     if (columnaCodigo == -1 && table.Columns.Count > 0)
                     {
-                        columnaCodigo = 0; // Usar la primera columna
-                        Console.WriteLine("Usando la primera columna como fallback");
+                        columnaCodigo = 0;
                     }
 
                     if (columnaCodigo == -1)
@@ -227,13 +306,11 @@ public partial class EncuestasAutorizadasListUpload
                         return;
                     }
 
-                    // Leer los códigos
                     var codigos = new List<string>();
                     for (int row = 0; row < table.Rows.Count; row++)
                     {
                         var codigo = table.Rows[row][columnaCodigo]?.ToString()?.Trim();
 
-                        // Saltar encabezados vacíos o encabezados de columna
                         if (row == 0 && (string.IsNullOrEmpty(codigo) ||
                             codigo.Contains("encuesta", StringComparison.OrdinalIgnoreCase) ||
                             codigo.Contains("código", StringComparison.OrdinalIgnoreCase)))
@@ -243,37 +320,24 @@ public partial class EncuestasAutorizadasListUpload
 
                         if (!string.IsNullOrEmpty(codigo))
                         {
-                            // Validar que el código tenga el formato correcto
-                            // Ejemplo: URB01092943090951 (empieza con URB o RUR)
-                            if (codigo.Length >= 10)
-                            {
-                                codigos.Add(codigo.ToUpper()); // Convertir a mayúsculas
-                            }
-                            else
-                            {
-                                // Si es muy corto, podría ser un código válido, lo agregamos igual
-                                if (codigo.Length >= 5)
-                                {
-                                    codigos.Add(codigo.ToUpper());
-                                }
-                                else
-                                {
-                                    errorArchivo = $"El código '{codigo}' en la fila {row + 1} no parece ser un código válido";
-                                    return;
-                                }
-                            }
+                            codigos.Add(codigo.ToUpperInvariant());
                         }
                     }
 
                     if (!codigos.Any())
                     {
-                        errorArchivo = "No se encontraron códigos válidos en el archivo";
+                        errorArchivo = "No se encontraron códigos en el archivo";
                         return;
                     }
 
                     codigosCargados = codigos;
                     progress = 100;
-                    Snackbar.Add($"Se cargaron {codigosCargados.Count} códigos correctamente", Severity.Success);
+                    Snackbar.Add($"Se cargaron {codigosCargados.Count} códigos. Genere o revise la vista previa para validar.", Severity.Info);
+
+                    if (IsFormValid())
+                    {
+                        GenerarVistaPrevia();
+                    }
                 }
             }
         }
@@ -299,6 +363,8 @@ public partial class EncuestasAutorizadasListUpload
         foreach (var codigo in codigosCargados)
         {
             index++;
+            var validacion = ValidarCodigoContraFormulario(codigo);
+
             vistaPrevia.Add(new VistaPreviaEncuesta
             {
                 Index = index,
@@ -306,8 +372,10 @@ public partial class EncuestasAutorizadasListUpload
                 TipoSector = tipoSectorSeleccionado.ToString(),
                 DepartamentoNombre = selectedDepartamento!.Nombre,
                 MunicipioNombre = selectedMunicipio!.Nombre,
-                BarrioComarcaNombre = selectedBarrioComarca!.Nombre,
+                BarrioComarcaNombre = selectedBarrioComarca?.Nombre ?? "SD",
                 CaserioNombre = selectedCaserio?.Nombre ?? "SD",
+                EsValido = validacion.EsValido,
+                MensajeValidacion = validacion.Mensaje
             });
         }
 
@@ -317,9 +385,9 @@ public partial class EncuestasAutorizadasListUpload
 
     private async Task GenerarMasivo()
     {
-        if (!IsFormValid() || string.IsNullOrEmpty(usuarioId))
+        if (!PuedeCargarRegistros() || string.IsNullOrEmpty(usuarioId))
         {
-            Snackbar.Add("Complete todos los campos requeridos", Severity.Warning);
+            Snackbar.Add("Complete todos los campos requeridos (incluyendo Jefe de Campo) y valide que todos los códigos estén en 'Ok'.", Severity.Warning);
             return;
         }
 
@@ -331,14 +399,17 @@ public partial class EncuestasAutorizadasListUpload
 
             foreach (var codigo in codigosCargados)
             {
+                var limpio = codigo.Trim().ToUpperInvariant();
                 var encuesta = new EncuestaAutorizada
                 {
-                    CodEncuesta = codigo,
+                    CodEncuesta = limpio,
                     TipoSector = tipoSector,
                     JornadaId = selectedJornada!.Id,
                     MunicipioId = selectedMunicipio!.Id,
-                    BarrioComarcaId = selectedBarrioComarca!.Id,
+                    BarrioComarcaId = selectedBarrioComarca?.Id,
                     CaserioId = selectedCaserio?.Id,
+                    Piso = limpio.Length == 23 ? limpio.Substring(19, 2) : null,
+                    Apartamento = limpio.Length == 23 ? limpio.Substring(21, 2) : null,
                     EncuestadorId = selectedEncuestador?.Id,
                     TecnicoCatastralId = selectedTecnicoCatastral?.Id,
                     CoordinadorId = selectedSupervisor?.Id,
@@ -348,7 +419,6 @@ public partial class EncuestasAutorizadasListUpload
                 encuestas.Add(encuesta);
             }
 
-            // Enviar al backend
             var responseHttp = await Repository.PostAsync<object>("/api/encuestasAutorizadas/bulk", encuestas);
 
             if (responseHttp.Error)
@@ -358,35 +428,9 @@ public partial class EncuestasAutorizadasListUpload
                 return;
             }
 
-            // Verificar si la respuesta tiene datos
-            if (responseHttp.Response != null)
-            {
-                // Intentar deserializar la respuesta
-                try
-                {
-                    var jsonResponse = responseHttp.Response.ToString();
-                    // Si es un objeto anónimo, podemos acceder a sus propiedades
-                    var success = jsonResponse!.Contains("success") || jsonResponse.Contains("Success");
-
-                    MudDialog?.Close(DialogResult.Ok(true));
-                    Snackbar.Add($"Se cargaron {encuestas.Count} encuestas autorizadas exitosamente", Severity.Success);
-                    NavigationManager.NavigateTo("/encuestasAutorizadas");
-                }
-                catch
-                {
-                    // Si no se puede deserializar, asumimos que fue exitoso
-                    MudDialog?.Close(DialogResult.Ok(true));
-                    Snackbar.Add($"Se cargaron {encuestas.Count} encuestas autorizadas exitosamente", Severity.Success);
-                    NavigationManager.NavigateTo("/encuestasAutorizadas");
-                }
-            }
-            else
-            {
-                // Si la respuesta es null pero no hubo error, asumimos éxito
-                MudDialog?.Close(DialogResult.Ok(true));
-                Snackbar.Add($"Se cargaron {encuestas.Count} encuestas autorizadas exitosamente", Severity.Success);
-                NavigationManager.NavigateTo("/encuestasAutorizadas");
-            }
+            MudDialog?.Close(DialogResult.Ok(true));
+            Snackbar.Add($"Se cargaron {encuestas.Count} encuestas autorizadas exitosamente", Severity.Success);
+            NavigationManager.NavigateTo("/encuestasAutorizadas");
         }
         catch (Exception ex)
         {
@@ -459,6 +503,12 @@ public partial class EncuestasAutorizadasListUpload
         selectedJornada = jornada;
     }
 
+    private void TipoSectorChanged(TipoSector tipoSector)
+    {
+        tipoSectorSeleccionado = tipoSector;
+        LimpiarVistaPrevia();
+    }
+
     private async Task DepartamentoChangedAsync(Departamento departamento)
     {
         if (departamento == null) return;
@@ -491,12 +541,10 @@ public partial class EncuestasAutorizadasListUpload
 
     private async Task BarrioComarcaChangedAsync(BarrioComarca barrioComarca)
     {
-        // 1. Limpiar siempre caserío y vista previa
         selectedCaserio = null;
         caserios = null;
         LimpiarVistaPrevia();
 
-        // 2. Si se deseleccionó o limpió el campo
         if (barrioComarca == null)
         {
             selectedBarrioComarca = null;
@@ -505,24 +553,11 @@ public partial class EncuestasAutorizadasListUpload
 
         selectedBarrioComarca = barrioComarca;
 
-        // 3. Solo consultar caseríos si es Comarca (EsBarrio == false)
         if (!barrioComarca.EsBarrio)
         {
             await LoadCaseriosAsync(barrioComarca.Id);
         }
     }
-
-    //private async Task BarrioComarcaChangedAsync(BarrioComarca barrioComarca)
-    //{
-    //    if (barrioComarca == null) return;
-
-    //    selectedBarrioComarca = barrioComarca;
-    //    selectedCaserio = null;
-    //    caserios = null;
-    //    LimpiarVistaPrevia();
-
-    //    await LoadCaseriosAsync(barrioComarca.Id);
-    //}
 
     private void CaserioChanged(Caserio caserio)
     {
@@ -533,19 +568,18 @@ public partial class EncuestasAutorizadasListUpload
     private void EncuestadorChanged(PersonalEncuesta encuestador)
     {
         selectedEncuestador = encuestador;
-        //EncuestaAutorizada.EncuestadorId = encuestador?.Id ?? 0;
     }
 
     private void TecnicoCatastralChanged(PersonalEncuesta tecnicoCatastral)
     {
         selectedTecnicoCatastral = tecnicoCatastral;
-        //EncuestaAutorizada.TecnicoCatastralId = tecnicoCatastral?.Id ?? 0;
+        LimpiarVistaPrevia();
     }
 
     private void SupervisorChanged(PersonalEncuesta supervisor)
     {
         selectedSupervisor = supervisor;
-        //EncuestaAutorizada.CoordinadorId = supervisor?.Id ?? 0;
+        LimpiarVistaPrevia();
     }
 
     private void LimpiarVistaPrevia()
@@ -657,4 +691,6 @@ public class VistaPreviaEncuesta
     public string MunicipioNombre { get; set; } = string.Empty;
     public string BarrioComarcaNombre { get; set; } = string.Empty;
     public string? CaserioNombre { get; set; }
+    public bool EsValido { get; set; }
+    public string MensajeValidacion { get; set; } = string.Empty;
 }

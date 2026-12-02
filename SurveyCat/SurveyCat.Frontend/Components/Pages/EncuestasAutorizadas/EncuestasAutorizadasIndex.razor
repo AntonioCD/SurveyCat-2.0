@@ -52,10 +52,10 @@ else
             <MudTd DataLabel="Jornada">@context.Jornada?.CodJornada</MudTd>
             <MudTd DataLabel="Sector">@context.TipoSector</MudTd>
             <MudTd DataLabel="Municipio">@context.Municipio?.Nombre</MudTd>
-            <MudTd DataLabel="¿Es Barrio?">@(context.BarrioComarca!.EsBarrio ? "Es Barrio" : "Es Comarca") </MudTd>
+            <MudTd DataLabel="¿Es Barrio?">@(context.BarrioComarca == null ? "SD" : (context.BarrioComarca.EsBarrio ? "Es Barrio" : "Es Comarca"))</MudTd>
             <MudTd DataLabel="Barrio/Comarca">@(context.BarrioComarca?.Nombre ?? "SD")</MudTd>
-            <MudTd DataLabel="Caserío"> @(context.Caserio?.Nombre ?? "SD")</MudTd>
-    
+            <MudTd DataLabel="Caserío">@(context.Caserio?.Nombre ?? "SD")</MudTd>
+
             <MudTd DataLabel="Acciones" Style="text-align: center; white-space: nowrap;">
                 <div class="d-flex justify-center">
                     <MudTooltip Text="Editar">

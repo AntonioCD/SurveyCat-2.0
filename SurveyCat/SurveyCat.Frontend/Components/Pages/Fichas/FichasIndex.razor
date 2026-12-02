@@ -1,4 +1,5 @@
 ﻿@page "/fichas"
+<link rel="stylesheet" href="css/FichaForm.css" />
 @using SurveyCat.Shared.Entities
 
 @if (loading)
@@ -69,103 +70,69 @@ else
             <MudTd DataLabel="CodEnc">@context.CodEncuesta</MudTd>
             <MudTd DataLabel="Estado">@(context.Estado?.Nombre ?? "SD")</MudTd>
             <MudTd DataLabel="Propietarios">
-                <MudTooltip Text="Ver Propietarios">
-                    <MudButton Variant="Variant.Outlined"
-                               Size="Size.Medium"
-                               OnClick="@(() => PropietariosAction(@context))"
-                               Style="width: 70px; min-width: 70px; color: #4682B4; border-color: #4682B4;"
-                               Class="d-flex justify-space-between px-2">
-                        <span>@context.PropietariosNumber</span>
-                        <MudIcon Icon="@Icons.Material.TwoTone.ArrowCircleRight"
-                                 Size="Size.Small"
-                                 Class="ml-2" />
-                    </MudButton>
+                @RenderContador(context.PropietariosNumber, "Propietarios",
+                EventCallback.Factory.Create(this, () => PropietariosAction(context)))
+        </MudTd>
+        <MudTd DataLabel="Ocupantes">
+            @RenderContador(context.OcupantesNumber, "Ocupantes",
+                        EventCallback.Factory.Create(this, () => OcupantesAction(context)))
+        </MudTd>
+        <MudTd DataLabel="Colindantes">
+            @RenderContador(context.ColindantesNumber, "Colindantes",
+                        EventCallback.Factory.Create(this, () => ColindantesAction(context)))
+        </MudTd>
+        <MudTd DataLabel="Conflictos">
+            @RenderContador(context.ConflictosNumber, "Conflictos",
+                        EventCallback.Factory.Create(this, () => ConflictosAction(context)))
+        </MudTd>
+        <MudTd DataLabel="Documentos Anexos">
+            @RenderContador(context.DocumentosAnexosNumber, "Doc. Anexos",
+                        EventCallback.Factory.Create(this, () => DocumentosAnexosAction(context)))
+        </MudTd>
+        <MudTd DataLabel="Acciones" Style="text-align: center; white-space: nowrap;">
+            <div class="d-flex justify-center">
+                <MudTooltip Text="Editar">
+                    <MudIconButton Icon="@Icons.Material.Filled.Edit"
+                                   Variant="Variant.Outlined"
+                                   Color="Color.Warning"
+                                   OnClick="@(() => RedirectToFichaForm(context.Id, true))"
+                                   Size="Size.Medium"
+                                   Class="mr-2" />
                 </MudTooltip>
-            </MudTd>
-            <MudTd DataLabel="Ocupantes">
-                <MudTooltip Text="Ver Ocupantes">
-                    <MudButton Variant="Variant.Outlined"
-                               Size="Size.Medium"
-                               OnClick="@(() => OcupantesAction(@context))"
-                               Style="width: 70px; min-width: 70px; color: #4682B4; border-color: #4682B4;"
-                               Class="d-flex justify-space-between px-2">
-                        <span>@context.OcupantesNumber</span>
-                        <MudIcon Icon="@Icons.Material.TwoTone.ArrowCircleRight"
-                                 Size="Size.Small"
-                                 Class="ml-2" />
-                    </MudButton>
+                <MudTooltip Text="Borrar">
+                    <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                   Variant="Variant.Outlined"
+                                   Color="Color.Error"
+                                   OnClick="@(() => DeleteAsync(context))"
+                                   Size="Size.Medium" />
                 </MudTooltip>
-            </MudTd>
-            <MudTd DataLabel="Colindantes">
-                <MudTooltip Text="Ver Colindantes">
-                    <MudButton Variant="Variant.Outlined"
-                               Size="Size.Medium"
-                               OnClick="@(() => ColindantesAction(@context))"
-                               Style="width: 70px; min-width: 70px; color: #4682B4; border-color: #4682B4;"
-                               Class="d-flex justify-space-between px-2">
-                        <span>@context.ColindantesNumber</span>
-                        <MudIcon Icon="@Icons.Material.TwoTone.ArrowCircleRight"
-                                 Size="Size.Small"
-                                 Class="ml-2" />
-                    </MudButton>
-                </MudTooltip>
-            </MudTd>
-            <MudTd DataLabel="Conflictos">
-                <MudTooltip Text="Ver Conflictos">
-                    <MudButton Variant="Variant.Outlined"
-                               Size="Size.Medium"
-                               OnClick="@(() => ConflictosAction(@context))"
-                               Style="width: 70px; min-width: 70px; color: #4682B4; border-color: #4682B4;"
-                               Class="d-flex justify-space-between px-2">
-                        <span>@context.ConflictosNumber</span>
-                        <MudIcon Icon="@Icons.Material.TwoTone.ArrowCircleRight"
-                                 Size="Size.Small"
-                                 Class="ml-2" />
-                    </MudButton>
-                </MudTooltip>
-            </MudTd>
-            <MudTd DataLabel="Documentos Anexos">
-                <MudTooltip Text="Ver Doc. Anexos">
-                    <MudButton Variant="Variant.Outlined"
-                               Size="Size.Medium"
-                               OnClick="@(() => DocumentosAnexosAction(@context))"
-                               Style="width: 70px; min-width: 70px; color: #4682B4; border-color: #4682B4;"
-                               Class="d-flex justify-space-between px-2">
-                        <span>@context.DocumentosAnexosNumber</span>
-                        <MudIcon Icon="@Icons.Material.TwoTone.ArrowCircleRight"
-                                 Size="Size.Small"
-                                 Class="ml-2" />
-                    </MudButton>
-                </MudTooltip>
-            </MudTd>
-            <MudTd DataLabel="Acciones" Style="text-align: center; white-space: nowrap;">
-                <div class="d-flex justify-center">
-                    <MudTooltip Text="Editar">
-                        <MudIconButton Icon="@Icons.Material.Filled.Edit"
-                                       Variant="Variant.Outlined"
-                                       Color="Color.Warning"
-                                       OnClick="@(() => RedirectToFichaForm(context.Id, true))"
-                                       Size="Size.Medium"
-                                       Class="mr-2" />
-                    </MudTooltip>
-                    <MudTooltip Text="Borrar">
-                        <MudIconButton Icon="@Icons.Material.Filled.Delete"
-                                       Variant="Variant.Outlined"
-                                       Color="Color.Error"
-                                       OnClick="@(() => DeleteAsync(context))"
-                                       Size="Size.Medium" />
-                    </MudTooltip>
-                </div>
-            </MudTd>
-        </RowTemplate>
-        <NoRecordsContent>
-            <MudText>No hay registros</MudText>
-        </NoRecordsContent>
-        <PagerContent>
-            <MudTablePager RowsPerPageString="Número de registros"
-                           PageSizeOptions="pageSizeOptions"
-                           AllItemsText="Todo"
-                           InfoFormat="@infoFormat" />
-        </PagerContent>
-    </MudTable>
+            </div>
+        </MudTd>
+    </RowTemplate>
+    <NoRecordsContent>
+        <MudText>No hay registros</MudText>
+    </NoRecordsContent>
+    <PagerContent>
+        <MudTablePager RowsPerPageString="Número de registros"
+                       PageSizeOptions="pageSizeOptions"
+                       AllItemsText="Todo"
+                       InfoFormat="@infoFormat" />
+    </PagerContent>
+</MudTable>
+}
+
+@code {
+    private RenderFragment RenderContador(int count, string label, EventCallback onClick) => __builder =>
+    {
+        var hasItemsClass = count > 0 ? "has-items" : string.Empty;
+        <button type="button"
+                class="ficha-counter-btn @hasItemsClass"
+                title="@($"Ver {label}")"
+                aria-label="@($"Ver {label} ({count})")"
+                @onclick="onClick">
+            <span>@count</span>
+            <span class="ficha-counter-arrow" aria-hidden="true">›</span>
+        </button>
+        ;
+    };
 }

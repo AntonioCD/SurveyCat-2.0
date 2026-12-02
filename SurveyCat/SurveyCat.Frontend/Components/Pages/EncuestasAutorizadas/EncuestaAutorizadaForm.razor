@@ -49,17 +49,6 @@
         </MudText>
 
         <MudGrid>
-            <!-- Código Encuesta -->
-            <MudItem xs="12" sm="4">
-                <MudTextField Label="Código Encuesta"
-                              Variant="Variant.Outlined"
-                              @bind-Value="EncuestaAutorizada.CodEncuesta"
-                              Immediate="true"
-                              MaxLength="23"
-                              Margin="Margin.Dense"
-                              InputStyle="text-transform: uppercase;" />
-            </MudItem>
-
             <!-- Jornada -->
             <MudItem xs="12" sm="4">
                 <MudAutocomplete T="Jornada"
@@ -86,13 +75,33 @@
 
             <!-- Tipo de Sector -->
             <MudItem xs="12" sm="4">
-                <MudSelect T="TipoSector" Label="Tipo de Sector"
-                           @bind-Value="EncuestaAutorizada.TipoSector"
+                <MudSelect T="TipoSector"
+                           Label="Tipo de Sector"
+                           Value="EncuestaAutorizada.TipoSector"
+                           ValueChanged="TipoSectorChanged"
                            For="@(() => EncuestaAutorizada.TipoSector)"
-                           Variant="Variant.Outlined" Margin="Margin.Dense">
+                           Variant="Variant.Outlined"
+                           Margin="Margin.Dense">
                     @foreach (TipoSector item in Enum.GetValues(typeof(TipoSector)))
                     {
                         <MudSelectItem Value="@item">@item.ToString()</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+
+            <!-- Tipo de Parcela -->
+            <MudItem xs="12" sm="4">
+                <MudSelect T="TipoEncuesta"
+                           Label="Tipo de Parcela"
+                           Value="tipoEncuestaSeleccionado"
+                           ValueChanged="TipoEncuestaChanged"
+                           Variant="Variant.Outlined"
+                           Margin="Margin.Dense">
+                    @foreach (TipoEncuesta item in Enum.GetValues(typeof(TipoEncuesta)))
+                    {
+                        <MudSelectItem Value="@item">
+                            @((int)item == 0 ? "-- Seleccione un Tipo --" : item.ToString())
+                        </MudSelectItem>
                     }
                 </MudSelect>
             </MudItem>
@@ -268,7 +277,78 @@
         </MudGrid>
     </MudPaper>
 
-    <!-- 3. SECCIÓN: OBSERVACIONES -->
+    <!-- 3. SECCIÓN: CÓDIGO DE ENCUESTA Y PROPIEDAD HORIZONTAL -->
+    <MudPaper Outlined="true" Class="pa-4 mb-4" Style="border-radius: 8px;">
+        <MudText Typo="Typo.subtitle2" Color="Color.Primary" Class="d-flex align-center mb-1">
+            <MudIcon Icon="@Icons.Material.Filled.QrCode2" Size="Size.Small" Class="mr-2" />
+            <b>Código de Encuesta</b>
+        </MudText>
+        <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block mb-3">
+            @GetAyudaFormatoCodigo()
+        </MudText>
+
+        <MudGrid>
+            <!-- Consecutivo (4 dígitos) -->
+            <MudItem xs="12" sm="3">
+                <MudTextField Label="Consecutivo (4 dígitos)"
+                              Value="consecutivo"
+                              ValueChanged="@((string val) => ConsecutivoChanged(val))"
+                              Immediate="true"
+                              MaxLength="4"
+                              InputMode="InputMode.numeric"
+                              Placeholder="0001"
+                              Variant="Variant.Outlined"
+                              Margin="Margin.Dense"
+                              Disabled="loading" />
+            </MudItem>
+
+            @if (EsPropiedadHorizontal())
+            {
+                <!-- Piso (2 dígitos) -->
+                <MudItem xs="6" sm="2">
+                    <MudTextField Label="Piso (2 dígitos)"
+                                  Value="EncuestaAutorizada.Piso"
+                                  ValueChanged="@((string val) => PisoChanged(val))"
+                                  For="@(() => EncuestaAutorizada.Piso)"
+                                  Immediate="true"
+                                  MaxLength="2"
+                                  InputMode="InputMode.numeric"
+                                  Placeholder="01"
+                                  Variant="Variant.Outlined"
+                                  Margin="Margin.Dense"
+                                  Disabled="loading" />
+                </MudItem>
+
+                <!-- Apartamento (2 dígitos) -->
+                <MudItem xs="6" sm="2">
+                    <MudTextField Label="Apartamento (2 dígitos)"
+                                  Value="EncuestaAutorizada.Apartamento"
+                                  ValueChanged="@((string val) => ApartamentoChanged(val))"
+                                  For="@(() => EncuestaAutorizada.Apartamento)"
+                                  Immediate="true"
+                                  MaxLength="2"
+                                  InputMode="InputMode.numeric"
+                                  Placeholder="01"
+                                  Variant="Variant.Outlined"
+                                  Margin="Margin.Dense"
+                                  Disabled="loading" />
+                </MudItem>
+            }
+
+            <!-- Código Generado -->
+            <MudItem xs="12" sm="@(EsPropiedadHorizontal() ? 5 : 9)">
+                <MudTextField Label="@($"Código Encuesta ({(EncuestaAutorizada.CodEncuesta?.Length ?? 0)}/{GetLongitudEsperada()})")"
+                              Value="@EncuestaAutorizada.CodEncuesta"
+                              ReadOnly="true"
+                              For="@(() => EncuestaAutorizada.CodEncuesta)"
+                              Variant="Variant.Filled"
+                              Margin="Margin.Dense"
+                              InputStyle="font-weight: 700; letter-spacing: 0.6px;" />
+            </MudItem>
+        </MudGrid>
+    </MudPaper>
+
+    <!-- 4. SECCIÓN: OBSERVACIONES -->
     <MudPaper Outlined="true" Class="pa-4 mb-4" Style="border-radius: 8px;">
         <MudText Typo="Typo.subtitle2" Color="Color.Primary" Class="d-flex align-center mb-3">
             <MudIcon Icon="@Icons.Material.Filled.Notes" Size="Size.Small" Class="mr-2" />
