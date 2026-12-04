@@ -308,7 +308,7 @@ public partial class DocumentoAnexoForm
         var options = new DialogOptions
         {
             CloseButton = true,
-            MaxWidth = MaxWidth.Large,
+            MaxWidth = MaxWidth.False,
             FullWidth = true,
             CloseOnEscapeKey = true
         };
