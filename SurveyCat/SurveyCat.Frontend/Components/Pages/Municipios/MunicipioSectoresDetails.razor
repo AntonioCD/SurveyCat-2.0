@@ -33,23 +33,24 @@ else
             <MudTd DataLabel="Número de Sector">@context.NumeroSector</MudTd>
             <MudTd DataLabel="Cod. Sector-Dpto">@context.SectorDepto</MudTd>
             <MudTd DataLabel="Cod. Sector-Muni">@context.SectorMuni</MudTd>
-           
+
             <MudTd DataLabel="Acciones" Style="text-align: center; white-space: nowrap;">
-                <div class="d-flex justify-center">
-                    <MudTooltip Text="Editar">
-                        <MudIconButton Icon="@Icons.Material.Filled.Edit"
-                                       Variant="Variant.Outlined"
+                <div class="d-flex justify-center align-center gap-1">
+                    <MudTooltip Text="Editar" Arrow="true">
+                        <MudIconButton Icon="@Icons.Material.Rounded.Edit"
+                                       Variant="Variant.Text"
                                        Color="Color.Warning"
-                                       OnClick="@(() => ShowModalAsync(context.Id, true))"
-                                       Size="Size.Medium"
-                                       Class="mr-2" />
+                                       Size="Size.Small"
+                                       Class="accion-btn accion-btn-edit"
+                                       OnClick="@(() => ShowModalAsync(context.Id, true))" />
                     </MudTooltip>
-                    <MudTooltip Text="Borrar">
-                        <MudIconButton Icon="@Icons.Material.Filled.Delete"
-                                       Variant="Variant.Outlined"
+                    <MudTooltip Text="Borrar" Arrow="true">
+                        <MudIconButton Icon="@Icons.Material.Rounded.DeleteOutline"
+                                       Variant="Variant.Text"
                                        Color="Color.Error"
-                                       OnClick="@(() => DeleteAsync(context))"
-                                       Size="Size.Medium" />
+                                       Size="Size.Small"
+                                       Class="accion-btn accion-btn-delete"
+                                       OnClick="@(() => DeleteAsync(context))" />
                     </MudTooltip>
                 </div>
             </MudTd>

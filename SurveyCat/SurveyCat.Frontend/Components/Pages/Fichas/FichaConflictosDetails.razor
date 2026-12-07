@@ -16,7 +16,7 @@ else
               FixedFooter="true">
         <ToolBarContent>
             <MudText Typo="Typo.h6" Class="mr-4">CONFLICTOS (@ficha?.CodEncuesta)</MudText>
-            <MudButton Variant="Variant.Outlined" Class="mr-4" EndIcon="@Icons.Material.Filled.Add" Color="Color.Info" OnClick="@(() => RedirectToConflictoForm())">Crear</MudButton>
+            <MudButton Variant="Variant.Outlined" EndIcon="@Icons.Material.Filled.Add" Color="Color.Info" Class="toolbar-btn toolbar-btn-info mr-4" OnClick="@(() => RedirectToConflictoForm())">Crear</MudButton>
             <MudSpacer />
             <FilterComponent ApplyFilter="SetFilterValue" />
         </ToolBarContent>
@@ -35,21 +35,22 @@ else
             </MudTd>
             <MudTd DataLabel="Descripción">@context.Descripcion</MudTd>
             <MudTd DataLabel="Acciones" Style="text-align: center; white-space: nowrap;">
-                <div class="d-flex justify-center">
-                    <MudTooltip Text="Editar">
-                        <MudIconButton Icon="@Icons.Material.Filled.Edit"
-                                       Variant="Variant.Outlined"
+                <div class="d-flex justify-center align-center gap-1">
+                    <MudTooltip Text="Editar" Arrow="true">
+                        <MudIconButton Icon="@Icons.Material.Rounded.Edit"
+                                       Variant="Variant.Text"
                                        Color="Color.Warning"
-                                       OnClick="@(() => RedirectToConflictoForm(context.Id, true))"
-                                       Size="Size.Medium"
-                                       Class="mr-2" />
+                                       Size="Size.Small"
+                                       Class="accion-btn accion-btn-edit"
+                                       OnClick="@(() => RedirectToConflictoForm(context.Id, true))" />
                     </MudTooltip>
-                    <MudTooltip Text="Borrar">
-                        <MudIconButton Icon="@Icons.Material.Filled.Delete"
-                                       Variant="Variant.Outlined"
+                    <MudTooltip Text="Borrar" Arrow="true">
+                        <MudIconButton Icon="@Icons.Material.Rounded.DeleteOutline"
+                                       Variant="Variant.Text"
                                        Color="Color.Error"
-                                       OnClick="@(() => DeleteAsync(context))"
-                                       Size="Size.Medium" />
+                                       Size="Size.Small"
+                                       Class="accion-btn accion-btn-delete"
+                                       OnClick="@(() => DeleteAsync(context))" />
                     </MudTooltip>
                 </div>
             </MudTd>

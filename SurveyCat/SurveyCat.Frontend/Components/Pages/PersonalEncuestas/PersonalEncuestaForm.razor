@@ -54,9 +54,9 @@
                         {
                             <MudButton Variant="Variant.Outlined"
                                        StartIcon="@Icons.Material.Filled.PersonSearch"
-                                       Color="Color.Info"
-                                       OnClick="@(() => ShowModalPersonaSearchAsync())"
-                                       Class="mt-2 mr-2">
+                                       Color="Color.Success"
+                                       Class="toolbar-btn toolbar-btn-success mt-2 mr-2" 
+                                       OnClick="@(() => ShowModalPersonaSearchAsync())">
                                 Buscar Persona
                             </MudButton>
                         }
@@ -175,6 +175,7 @@
         <MudItem xs="12" Class="d-flex justify-end gap-2 mt-2">
             <MudButton Variant="Variant.Filled"
                        Color="Color.Secondary"
+                       Class="toolbar-btn toolbar-btn"
                        StartIcon="@Icons.Material.Filled.Cancel"
                        OnClick="ReturnAction">
                 Cancelar
@@ -182,6 +183,7 @@
 
             <MudButton Variant="Variant.Filled"
                        Color="Color.Primary"
+                       Class="toolbar-btn toolbar-btn-info"
                        ButtonType="ButtonType.Submit"
                        StartIcon="@Icons.Material.Filled.Save">
                 Guardar

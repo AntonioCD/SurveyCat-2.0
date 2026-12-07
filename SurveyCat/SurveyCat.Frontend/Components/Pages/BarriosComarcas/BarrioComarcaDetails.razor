@@ -16,8 +16,8 @@ else
               FixedFooter="true">
         <ToolBarContent>
             <MudText Typo="Typo.h6" Class="mr-4"><i class="bi bi-globe-americas"></i> @barrioComarca?.Nombre</MudText>
-            <MudButton Variant="Variant.Outlined" Class="mr-4" StartIcon="@Icons.Material.Filled.ArrowBack" Color="Color.Tertiary" OnClick="ReturnAction">Regresar</MudButton>
-            <MudButton Variant="Variant.Outlined" Class="mr-4" EndIcon="@Icons.Material.Filled.Add" Color="Color.Info" OnClick="@(() => ShowModalAsync())">Crear</MudButton>
+            <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.ArrowBack" Color="Color.Tertiary" Class="toolbar-btn toolbar-btn-tertiary mr-2" OnClick="ReturnAction">Regresar</MudButton>
+            <MudButton Variant="Variant.Outlined" EndIcon="@Icons.Material.Filled.Add" Color="Color.Info" Class="toolbar-btn toolbar-btn-info mr-2" OnClick="@(() => ShowModalAsync())">Crear</MudButton>
             <MudSpacer />
             <FilterComponent ApplyFilter="SetFilterValue" />
         </ToolBarContent>
@@ -30,23 +30,24 @@ else
         <RowTemplate>
             <MudTd DataLabel="BarrioComarca">@context.Nombre</MudTd>
             <MudTd DataLabel="Barrio/Caserío">@(context.EsBarrio ? "Barrio" : "Caserío")</MudTd>
-            <MudTd DataLabel="Cod. SILEC">@context.CodCaserio</MudTd>   
+            <MudTd DataLabel="Cod. SILEC">@context.CodCaserio</MudTd>
             <MudTd DataLabel="Acciones" Style="text-align: center; white-space: nowrap;">
-                <div class="d-flex justify-center">
-                    <MudTooltip Text="Editar">
-                        <MudIconButton Icon="@Icons.Material.Filled.Edit"
-                                       Variant="Variant.Outlined"
+                <div class="d-flex justify-center align-center gap-1">
+                    <MudTooltip Text="Editar" Arrow="true">
+                        <MudIconButton Icon="@Icons.Material.Rounded.Edit"
+                                       Variant="Variant.Text"
                                        Color="Color.Warning"
-                                       OnClick="@(() => ShowModalAsync(context.Id, true))"
-                                       Size="Size.Medium"
-                                       Class="mr-2" />
+                                       Size="Size.Small"
+                                       Class="accion-btn accion-btn-edit"
+                                       OnClick="@(() => ShowModalAsync(context.Id, true))" />
                     </MudTooltip>
-                    <MudTooltip Text="Borrar">
-                        <MudIconButton Icon="@Icons.Material.Filled.Delete"
-                                       Variant="Variant.Outlined"
+                    <MudTooltip Text="Borrar" Arrow="true">
+                        <MudIconButton Icon="@Icons.Material.Rounded.DeleteOutline"
+                                       Variant="Variant.Text"
                                        Color="Color.Error"
-                                       OnClick="@(() => DeleteAsync(context))"
-                                       Size="Size.Medium" />
+                                       Size="Size.Small"
+                                       Class="accion-btn accion-btn-delete"
+                                       OnClick="@(() => DeleteAsync(context))" />
                     </MudTooltip>
                 </div>
             </MudTd>

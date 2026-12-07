@@ -1,0 +1,423 @@
+﻿/* Botones modernos de acción en tablas */
+.accion-btn {
+    border-radius: 8px !important;
+    padding: 6px !important;
+    transition: transform 0.15s ease, background-color 0.15s ease !important;
+}
+
+    .accion-btn:hover {
+        transform: translateY(-1px);
+    }
+
+.accion-btn-edit {
+    background-color: rgba(255, 167, 38, 0.10) !important;
+}
+
+    .accion-btn-edit:hover {
+        background-color: rgba(255, 167, 38, 0.22) !important;
+    }
+
+.accion-btn-delete {
+    background-color: rgba(244, 67, 54, 0.08) !important;
+}
+
+    .accion-btn-delete:hover {
+        background-color: rgba(244, 67, 54, 0.18) !important;
+    }
+
+/* =========================================================
+   BOTONES MODERNOS DE TOOLBAR - PALETA SURVEYCAT
+   ========================================================= */
+.mud-button-root.toolbar-btn {
+    border-radius: 7px;
+    font-weight: 600;
+    font-size: 0.8125rem;
+    letter-spacing: 0.015em;
+    text-transform: none;
+    padding: 5px 14px;
+    min-height: 34px;
+    border-width: 1px;
+    box-shadow: 0 1px 2px rgba(8, 37, 79, 0.06);
+    transition: all 0.16s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+    .mud-button-root.toolbar-btn:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 10px rgba(8, 37, 79, 0.12);
+    }
+
+    .mud-button-root.toolbar-btn:active {
+        transform: translateY(0);
+        box-shadow: 0 1px 2px rgba(8, 37, 79, 0.08);
+    }
+
+    /* 1. NUEVO / ACCIÓN PRINCIPAL (Azul Cobalto activo de SurveyCat - Sólido moderno) */
+    .mud-button-root.toolbar-btn.toolbar-btn-info {
+        background-color: #165DFC;
+        border-color: #165DFC;
+        color: #FFFFFF;
+    }
+
+        .mud-button-root.toolbar-btn.toolbar-btn-info:hover {
+            background-color: #1149C7;
+            border-color: #1149C7;
+        }
+
+    /* 2. CARGA MASIVA / EXPORTAR (Teal / Esmeralda técnico, armoniza con el Navy) */
+    .mud-button-root.toolbar-btn.toolbar-btn-success {
+        background-color: #F0FDF9;
+        border-color: #99F6E4;
+        color: #0F766E;
+    }
+
+        .mud-button-root.toolbar-btn.toolbar-btn-success:hover {
+            background-color: #CCFBF1;
+            border-color: #14B8A6;
+            color: #115E59;
+        }
+
+    /* 3. FILTRAR / ACCIÓN SECUNDARIA (Azul Navy suave de la marca) */
+    .mud-button-root.toolbar-btn.toolbar-btn-primary {
+        background-color: #EFF6FF;
+        border-color: #BFDBFE;
+        color: #1E40AF;
+    }
+
+        .mud-button-root.toolbar-btn.toolbar-btn-primary:hover {
+            background-color: #DBEAFE;
+            border-color: #3B82F6;
+            color: #1E3A8A;
+        }
+
+    /* 4. REGRESAR / NEUTRO (Slate frío que combina con el borde de la tabla) */
+    .mud-button-root.toolbar-btn.toolbar-btn-tertiary {
+        background-color: #F8FAFC;
+        border-color: #CBD5E1;
+        color: #334155;
+    }
+
+        .mud-button-root.toolbar-btn.toolbar-btn-tertiary:hover {
+            background-color: #F1F5F9;
+            border-color: #94A3B8;
+            color: #0F172A;
+        }
+
+    /* 5. LIMPIAR / ELIMINAR (Carmesí sobrio, menos chillón que el rojo estándar) */
+    .mud-button-root.toolbar-btn.toolbar-btn-error {
+        background-color: #FFF1F2;
+        border-color: #FECDD3;
+        color: #BE123C;
+    }
+
+        .mud-button-root.toolbar-btn.toolbar-btn-error:hover {
+            background-color: #FFE4E6;
+            border-color: #FB7185;
+            color: #9F1239;
+        }
+
+/* =========================================================
+   MENÚ DE USUARIO MODERNO - SURVEYCAT
+   ========================================================= */
+.mud-popover-paper:has(.user-menu-wrapper) {
+    border-radius: 12px !important;
+    border: 1px solid #E2E8F0;
+    box-shadow: 0 12px 28px -6px rgba(8, 37, 79, 0.16), 0 4px 10px -4px rgba(8, 37, 79, 0.08) !important;
+    overflow: hidden;
+    padding: 0 !important;
+}
+
+.user-menu-wrapper {
+    min-width: 245px;
+    background-color: #FFFFFF;
+}
+
+/* Cabecera usuario autenticado */
+.user-menu-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    background: linear-gradient(135deg, #08254F 0%, #0F3A7A 100%);
+    color: #FFFFFF;
+}
+
+.user-menu-avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background-color: #165DFC;
+    border: 1.5px solid rgba(255, 255, 255, 0.28);
+    color: #FFFFFF;
+    font-weight: 700;
+    font-size: 0.95rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+}
+
+.user-menu-info {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.user-menu-greeting {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #FFFFFF;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.user-menu-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.72rem;
+    color: #CBD5E1;
+    margin-top: 2px;
+}
+
+.user-menu-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background-color: #22C55E;
+    box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.25);
+}
+
+/* Cabecera invitado (NotAuthorized) */
+.user-menu-guest-header {
+    display: flex;
+    flex-direction: column;
+    padding: 12px 16px 10px 16px;
+    background-color: #F8FAFC;
+    border-bottom: 1px solid #E2E8F0;
+}
+
+.user-menu-guest-title {
+    font-size: 0.8125rem;
+    font-weight: 700;
+    color: #08254F;
+}
+
+.user-menu-guest-subtitle {
+    font-size: 0.73rem;
+    color: #64748B;
+    margin-top: 2px;
+}
+
+/* Contenedor e ítems del menú */
+.user-menu-items {
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.user-menu-item {
+    border-radius: 8px !important;
+    padding: 8px 12px !important;
+    font-size: 0.835rem !important;
+    font-weight: 500 !important;
+    color: #1E293B !important;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+    .user-menu-item .mud-menu-item-icon {
+        color: #475569;
+        margin-right: 10px;
+        transition: color 0.15s ease, transform 0.15s ease;
+    }
+
+    .user-menu-item:hover {
+        background-color: #F1F5F9 !important;
+        color: #08254F !important;
+    }
+
+        .user-menu-item:hover .mud-menu-item-icon {
+            color: #165DFC;
+            transform: translateX(2px);
+        }
+
+    /* Variante primaria: Iniciar Sesión */
+    .user-menu-item.user-menu-item-primary {
+        background-color: #EFF6FF !important;
+        color: #165DFC !important;
+        font-weight: 600 !important;
+    }
+
+        .user-menu-item.user-menu-item-primary .mud-menu-item-icon {
+            color: #165DFC !important;
+        }
+
+        .user-menu-item.user-menu-item-primary:hover {
+            background-color: #165DFC !important;
+            color: #FFFFFF !important;
+        }
+
+            .user-menu-item.user-menu-item-primary:hover .mud-menu-item-icon {
+                color: #FFFFFF !important;
+            }
+
+    /* Variante peligro: Cerrar Sesión */
+    .user-menu-item.user-menu-item-danger:hover {
+        background-color: #FFF1F2 !important;
+        color: #BE123C !important;
+    }
+
+        .user-menu-item.user-menu-item-danger:hover .mud-menu-item-icon {
+            color: #BE123C !important;
+        }
+
+/* =========================================================
+   SIDEBAR / MENÚ LATERAL MODERNO - SURVEYCAT
+   ========================================================= */
+.surveycat-navmenu,
+.surveycat-navmenu .mud-nav-link,
+.surveycat-navmenu .mud-nav-group,
+.surveycat-navmenu .mud-typography {
+    font-family: 'Trebuchet MS', 'Segoe UI', sans-serif !important;
+}
+
+    .surveycat-navmenu .sc-nav-section {
+        font-size: 0.6875rem;
+        font-weight: 700;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+        color: #94A3B8;
+        padding: 14px 12px 6px 12px;
+        margin-top: 4px;
+        border-top: 1px solid rgba(148, 163, 184, 0.12);
+        user-select: none;
+    }
+
+        .surveycat-navmenu .sc-nav-section:first-child {
+            border-top: none;
+            padding-top: 6px;
+        }
+
+    /* Enlaces principales y encabezados de grupo */
+    .surveycat-navmenu .sc-nav-link,
+    .surveycat-navmenu .sc-nav-group > .mud-nav-group-header .mud-nav-link {
+        border-radius: 8px !important;
+        padding: 8px 12px !important;
+        min-height: 38px;
+        color: #E2E8F0 !important;
+        font-size: 0.85rem;
+        font-weight: 500;
+        transition: background-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
+    }
+
+        .surveycat-navmenu .sc-nav-link .mud-nav-link-icon,
+        .surveycat-navmenu .sc-nav-group > .mud-nav-group-header .mud-nav-link-icon {
+            color: #60A5FA !important;
+            margin-right: 10px;
+            transition: color 0.16s ease;
+        }
+
+        .surveycat-navmenu .sc-nav-link:hover,
+        .surveycat-navmenu .sc-nav-group > .mud-nav-group-header .mud-nav-link:hover {
+            background-color: rgba(255, 255, 255, 0.07) !important;
+            color: #FFFFFF !important;
+        }
+
+            .surveycat-navmenu .sc-nav-link:hover .mud-nav-link-icon,
+            .surveycat-navmenu .sc-nav-group > .mud-nav-group-header .mud-nav-link:hover .mud-nav-link-icon {
+                color: #93C5FD !important;
+            }
+
+    /* Elemento activo */
+    .surveycat-navmenu .mud-nav-link.active {
+        background-color: #165DFC !important;
+        color: #FFFFFF !important;
+        font-weight: 600;
+        box-shadow: 0 4px 12px rgba(22, 93, 252, 0.32);
+    }
+
+        .surveycat-navmenu .mud-nav-link.active .mud-nav-link-icon {
+            color: #FFFFFF !important;
+        }
+
+    /* Contenedor de sub-ítems */
+    .surveycat-navmenu .sc-nav-group .mud-nav-group-items {
+        margin-left: 18px;
+        padding-left: 10px;
+        margin-top: 2px;
+        margin-bottom: 4px;
+        border-left: 1px solid rgba(148, 163, 184, 0.22);
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .surveycat-navmenu .sc-nav-sublink {
+        border-radius: 7px !important;
+        padding: 6px 10px !important;
+        min-height: 34px;
+        font-size: 0.82rem !important;
+        color: #CBD5E1 !important;
+        transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+        .surveycat-navmenu .sc-nav-sublink .mud-nav-link-icon {
+            color: #38BDF8 !important;
+            margin-right: 9px;
+            font-size: 1.1rem;
+        }
+
+        .surveycat-navmenu .sc-nav-sublink:hover {
+            background-color: rgba(255, 255, 255, 0.06) !important;
+            color: #FFFFFF !important;
+        }
+
+        .surveycat-navmenu .sc-nav-sublink.active {
+            background-color: #165DFC !important;
+            color: #FFFFFF !important;
+            font-weight: 600;
+            box-shadow: 0 3px 10px rgba(22, 93, 252, 0.28);
+        }
+
+            .surveycat-navmenu .sc-nav-sublink.active .mud-nav-link-icon {
+                color: #FFFFFF !important;
+            }
+
+/* =========================================================
+   LOGOTIPO TIPOGRÁFICO - SURVEYCAT
+   ========================================================= */
+.sc-brand-logo {
+    user-select: none;
+    line-height: 1;
+}
+
+.sc-brand-text.mud-typography {
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif !important;
+    font-size: 1.30rem !important;
+    letter-spacing: -0.025em;
+    line-height: 1;
+    margin: 0 !important;
+    display: inline-flex;
+    align-items: baseline;
+}
+
+.sc-brand-survey {
+    color: #08254F;
+    font-weight: 700;
+}
+
+.sc-brand-cat {
+    color: #165DFC;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+}
+
+.sc-brand-icon {
+    transition: transform 0.2s ease;
+}
+
+.sc-brand-logo:hover .sc-brand-icon {
+    transform: scale(1.05);
+}

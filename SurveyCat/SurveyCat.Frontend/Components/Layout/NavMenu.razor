@@ -4,31 +4,44 @@
     }
 </style>
 
-<MudNavMenu Color="Color.Surface" Class="pa-2">
-    <MudNavLink Href="" Match="NavLinkMatch.All" Icon="@Icons.Material.Outlined.Home" IconColor="Color.Info" Class="rounded-lg mb-1">
+<MudNavMenu Color="Color.Surface" Class="pa-2 surveycat-navmenu">
+    <MudNavLink Href=""
+                Match="NavLinkMatch.All"
+                Icon="@Icons.Material.Rounded.Home"
+                Class="sc-nav-link mb-1">
         Inicio
     </MudNavLink>
 
     <!-- Sección: Operaciones (Disponible para Administrador y Digitador) -->
     <AuthorizeView Roles="Administrador, Digitador">
         <Authorized>
-            <MudText Typo="Typo.caption" Class="px-3 pt-3 pb-1 mud-text-secondary fw-bold" Style="font-size: 0.7rem; letter-spacing: 0.8px; color:white">
-                OPERACIONES
-            </MudText>
+            <div class="sc-nav-section">OPERACIONES</div>
 
-            <MudNavGroup Title="Gestión de Encuestas" Icon="@Icons.Material.Outlined.Assignment" IconColor="Color.Info" Expanded="true" Class="rounded-lg mb-1">
+            <MudNavGroup Title="Gestión de Encuestas"
+                         Icon="@Icons.Material.Rounded.Assignment"
+                         Expanded="true"
+                         Class="sc-nav-group mb-1">
                 <!-- Disponible para Administrador y Digitador -->
-                <MudNavLink Href="fichas" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Outlined.ReceiptLong" IconColor="Color.Info" Class="rounded-lg">
+                <MudNavLink Href="fichas"
+                            Match="NavLinkMatch.Prefix"
+                            Icon="@Icons.Material.Rounded.ReceiptLong"
+                            Class="sc-nav-sublink">
                     Fichas Catastrales
                 </MudNavLink>
 
                 <!-- Exclusivo para Administrador -->
                 <AuthorizeView Roles="Administrador" Context="adminContext">
                     <Authorized>
-                        <MudNavLink Href="encuestasAutorizadas" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Outlined.Verified" IconColor="Color.Info" Class="rounded-lg">
+                        <MudNavLink Href="encuestasAutorizadas"
+                                    Match="NavLinkMatch.Prefix"
+                                    Icon="@Icons.Material.Rounded.Verified"
+                                    Class="sc-nav-sublink">
                             Encuestas Autorizadas
                         </MudNavLink>
-                        <MudNavLink Href="jornadas" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Outlined.Timer" IconColor="Color.Info" Class="rounded-lg">
+                        <MudNavLink Href="jornadas"
+                                    Match="NavLinkMatch.Prefix"
+                                    Icon="@Icons.Material.Rounded.Timer"
+                                    Class="sc-nav-sublink">
                             Jornadas de Campo
                         </MudNavLink>
                     </Authorized>
@@ -40,24 +53,40 @@
     <!-- Sección: Configuración del Sistema (Exclusivo para Administrador) -->
     <AuthorizeView Roles="Administrador">
         <Authorized>
-            <MudText Typo="Typo.caption" Class="px-3 pt-4 pb-1 mud-text-secondary fw-bold" Style="font-size: 0.7rem; letter-spacing: 0.8px; color:white">
-                CONFIGURACIÓN
-            </MudText>
+            <div class="sc-nav-section">CONFIGURACIÓN</div>
 
-            <MudNavGroup Title="Catálogos Base" Icon="@Icons.Material.Outlined.LibraryBooks" IconColor="Color.Info" Expanded="false" Class="rounded-lg mb-1">
-                <MudNavLink Href="departamentos" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Outlined.Map" IconColor="Color.Info" Class="rounded-lg">
+            <MudNavGroup Title="Catálogos Base"
+                         Icon="@Icons.Material.Rounded.LibraryBooks"
+                         Expanded="false"
+                         Class="sc-nav-group mb-1">
+                <MudNavLink Href="departamentos"
+                            Match="NavLinkMatch.Prefix"
+                            Icon="@Icons.Material.Rounded.Map"
+                            Class="sc-nav-sublink">
                     Departamentos
                 </MudNavLink>
-                <MudNavLink Href="diccionarios" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Outlined.MenuBook" IconColor="Color.Info" Class="rounded-lg">
+                <MudNavLink Href="diccionarios"
+                            Match="NavLinkMatch.Prefix"
+                            Icon="@Icons.Material.Rounded.MenuBook"
+                            Class="sc-nav-sublink">
                     Diccionario
                 </MudNavLink>
             </MudNavGroup>
 
-            <MudNavGroup Title="Administración" Icon="@Icons.Material.Outlined.AdminPanelSettings" IconColor="Color.Info" Expanded="false" Class="rounded-lg mb-1">
-                <MudNavLink Href="personalEncuestas" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Outlined.Badge" IconColor="Color.Info" Class="rounded-lg">
+            <MudNavGroup Title="Administración"
+                         Icon="@Icons.Material.Rounded.AdminPanelSettings"
+                         Expanded="false"
+                         Class="sc-nav-group mb-1">
+                <MudNavLink Href="personalEncuestas"
+                            Match="NavLinkMatch.Prefix"
+                            Icon="@Icons.Material.Rounded.Badge"
+                            Class="sc-nav-sublink">
                     Personal de Encuestas
                 </MudNavLink>
-                <MudNavLink Href="users" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Outlined.ManageAccounts" IconColor="Color.Info" Class="rounded-lg">
+                <MudNavLink Href="users"
+                            Match="NavLinkMatch.Prefix"
+                            Icon="@Icons.Material.Rounded.ManageAccounts"
+                            Class="sc-nav-sublink">
                     Usuarios del Sistema
                 </MudNavLink>
             </MudNavGroup>

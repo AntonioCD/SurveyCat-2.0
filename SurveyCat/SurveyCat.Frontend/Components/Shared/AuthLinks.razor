@@ -2,39 +2,57 @@
     <Authorized>
         @{
             var nombreCompleto = context.User.FindFirst("PrimerNombre")?.Value
-            ?? context.User.Identity?.Name;
+            ?? context.User.Identity?.Name
+            ?? "Usuario";
+            var inicial = !string.IsNullOrWhiteSpace(nombreCompleto)
+            ? nombreCompleto.Trim()[0].ToString().ToUpper()
+            : "U";
         }
 
-        <div class="px-4 py-3 mud-theme-primary-hover" style="min-width: 220px; border-radius: 4px 4px 0 0;">
-            <MudText Typo="Typo.subtitle2" Color="Color.Primary" Align="Align.Center" Class="mud-text-bold">
-                ¡HOLA, @nombreCompleto?.ToUpper()!
-            </MudText>
+        <div class="user-menu-wrapper">
+            <!-- Cabecera moderna con avatar e identidad -->
+            <div class="user-menu-header">
+                <div class="user-menu-avatar">@inicial</div>
+                <div class="user-menu-info">
+                    <span class="user-menu-greeting">Hola, @nombreCompleto</span>
+                    <span class="user-menu-badge">
+                        <span class="user-menu-dot"></span> Sesión activa
+                    </span>
+                </div>
+            </div>
+
+            <MudDivider Class="my-1" />
+
+            <div class="user-menu-items">
+                <MudMenuItem OnClick="ChangePassword"
+                             Icon="@Icons.Material.Rounded.LockReset"
+                             Class="user-menu-item">
+                    Cambiar Contraseña
+                </MudMenuItem>
+
+                <MudMenuItem OnClick="ShowModalLogOut"
+                             Icon="@Icons.Material.Rounded.Logout"
+                             Class="user-menu-item user-menu-item-danger">
+                    Cerrar Sesión
+                </MudMenuItem>
+            </div>
         </div>
-
-        <MudDivider Class="my-1" />
-
-        <MudMenuItem OnClick="ChangePassword"
-                     Icon="@Icons.Material.Filled.LockReset"
-                     IconColor="Color.Secondary"
-                     Class="py-2">
-            Cambiar Contraseña
-        </MudMenuItem>
-
-        <MudMenuItem OnClick="ShowModalLogOut"
-                     Icon="@Icons.Material.Filled.ExitToApp"
-                     IconColor="Color.Error"
-                     Class="py-2">
-            Cerrar Sesión
-        </MudMenuItem>
     </Authorized>
 
     <NotAuthorized>
-        <MudMenuItem OnClick="ShowModalLogIn"
-                     Icon="@Icons.Material.Filled.Login"
-                     IconColor="Color.Primary"
-                     Class="py-2"
-                     style="min-width: 220px;">
-            Iniciar Sesión
-        </MudMenuItem>
+        <div class="user-menu-wrapper">
+            <div class="user-menu-guest-header">
+                <span class="user-menu-guest-title">Acceso al sistema</span>
+                <span class="user-menu-guest-subtitle">Inicia sesión para gestionar encuestas</span>
+            </div>
+
+            <div class="user-menu-items">
+                <MudMenuItem OnClick="ShowModalLogIn"
+                             Icon="@Icons.Material.Rounded.Login"
+                             Class="user-menu-item user-menu-item-primary">
+                    Iniciar Sesión
+                </MudMenuItem>
+            </div>
+        </div>
     </NotAuthorized>
 </AuthorizeView>

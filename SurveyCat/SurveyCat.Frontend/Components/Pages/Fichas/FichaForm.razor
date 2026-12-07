@@ -64,7 +64,7 @@
 
                         <!-- INDICADOR DE ESTADO -->
                         <div class="d-flex align-center gap-2 px-2">
-                            <MudText Typo="Typo.caption" Color="Color.Secondary" Class="fw-bold">
+                            <MudText Typo="Typo.caption" Color="Color.Default" Class="fw-bold">
                                 ESTADO:
                             </MudText>
                             <MudChip T="string"
@@ -80,12 +80,12 @@
                         @if (!EsEstadoDigitado())
                         {
                             <MudButton Variant="Variant.Filled"
-                                       Color="Color.Success"
+                                       Color="Color.Info"
+                                       Class="toolbar-btn toolbar-btn-info px-4"
                                        Size="Size.Medium"
                                        StartIcon="@Icons.Material.Filled.CheckCircle"
                                        OnClick="MarcarComoDigitadoAsync"
-                                       Disabled="loading"
-                                       Class="px-4">
+                                       Disabled="loading">
                                 Marcar como Digitado
                             </MudButton>
                         }
@@ -614,19 +614,19 @@
                                             {
                                                 <MudButton Variant="Variant.Outlined"
                                                            StartIcon="@Icons.Material.Filled.PersonRemove"
+                                                           Class="toolbar-btn toolbar-btn-error mt-1 mr-2" 
                                                            Color="Color.Error"
                                                            OnClick="QuitarInformante"
-                                                           Size="Size.Medium"
-                                                           Class="mt-1 mr-2">
+                                                           Size="Size.Medium">
                                                     Quitar Persona
                                                 </MudButton>
                                             }
                                             <MudButton Variant="Variant.Outlined"
                                                        StartIcon="@Icons.Material.Filled.PersonSearch"
-                                                       Color="Color.Info"
+                                                       Color="Color.Success"
+                                                       Class="toolbar-btn toolbar-btn-success mt-1" 
                                                        OnClick="@(() => ShowModalPersonaSearchAsync())"
-                                                       Size="Size.Medium"
-                                                       Class="mt-1">
+                                                       Size="Size.Medium">
                                                 @(TieneInformante ? "Cambiar Persona" : "Buscar Persona")
                                             </MudButton>
                                         </CardHeaderActions>
@@ -776,15 +776,17 @@
                             </MudItem>
 
                             <!-- BOTONES DE ACCIÓN DEL TAB 1 -->
-                            <MudItem xs="12" Class="d-flex justify-end gap-3 my-2">
+                            <MudItem xs="12" Class="d-flex justify-end gap-2 my-2">
                                 <MudButton Variant="Variant.Filled"
                                            Color="Color.Secondary"
+                                           Class="toolbar-btn toolbar-btn"
                                            OnClick="ReturnAction"
                                            StartIcon="@Icons.Material.Filled.Cancel">
                                     Cancelar
                                 </MudButton>
                                 <MudButton Variant="Variant.Filled"
                                            Color="Color.Primary"
+                                           Class="toolbar-btn toolbar-btn-info"
                                            ButtonType="ButtonType.Submit"
                                            Disabled="loading"
                                            StartIcon="@Icons.Material.Filled.Save">

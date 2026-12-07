@@ -48,21 +48,22 @@
                         <MudTd DataLabel="Nombre de Archivo">@context.NombreArchivo</MudTd>
                         <MudTd DataLabel="Ubicación">@context.Ruta</MudTd>
                         <MudTd DataLabel="Acciones" Style="text-align: center; white-space: nowrap;">
-                            <div class="d-flex justify-center">
-                                <MudTooltip Text="Visualizar Documento">
-                                    <MudIconButton Icon="@Icons.Material.Filled.Visibility"
-                                                   Variant="Variant.Outlined"
+                            <div class="d-flex justify-center align-center gap-1">
+                                <MudTooltip Text="Visualizar Documento" Arrow="true">
+                                    <MudIconButton Icon="@Icons.Material.Rounded.Visibility"
+                                                   Variant="Variant.Text"
                                                    Color="Color.Info"
-                                                   OnClick="@(() => VerDocumentoCompletoAsync(context))"
-                                                   Size="Size.Medium"
-                                                   Class="mr-2" />
+                                                   Size="Size.Small"
+                                                   Class="accion-btn accion-btn-view"
+                                                   OnClick="@(() => VerDocumentoCompletoAsync(context))" />
                                 </MudTooltip>
-                                <MudTooltip Text="Borrar">
-                                    <MudIconButton Icon="@Icons.Material.Filled.Delete"
-                                                   Variant="Variant.Outlined"
+                                <MudTooltip Text="Borrar" Arrow="true">
+                                    <MudIconButton Icon="@Icons.Material.Rounded.DeleteOutline"
+                                                   Variant="Variant.Text"
                                                    Color="Color.Error"
-                                                   OnClick="@(() => DeleteAsync(context))"
-                                                   Size="Size.Medium" />
+                                                   Size="Size.Small"
+                                                   Class="accion-btn accion-btn-delete"
+                                                   OnClick="@(() => DeleteAsync(context))" />
                                 </MudTooltip>
                             </div>
                         </MudTd>

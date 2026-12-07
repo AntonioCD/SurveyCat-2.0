@@ -7,7 +7,7 @@
     <TitleContent>
         <MudText Typo="Typo.h5" Color="Color.Primary" Class="d-flex align-center">
             <MudIcon Icon="@Icons.Material.Filled.Upload" Class="mr-2" />
-            Carga Masiva de Encuestas Autorizadas
+            <b>Carga Masiva de Encuestas Autorizadas</b>
         </MudText>
     </TitleContent>
     <DialogContent>
@@ -277,6 +277,7 @@
                         <MudButton HtmlTag="label"
                                    Variant="Variant.Filled"
                                    Color="Color.Primary"
+                                   Class="toolbar-btn toolbar-btn-info"
                                    StartIcon="@Icons.Material.Filled.UploadFile">
                             Examinar archivo
                             <InputFile OnChange="OnFileSelected" accept=".xlsx,.xls" hidden />
@@ -312,7 +313,7 @@
             @if (codigosCargados.Any())
             {
                 <MudItem xs="12">
-                    <MudAlert Severity="Severity.Success"
+                    <MudAlert Severity="Severity.Info"
                               Variant="Variant.Filled"
                               Icon="@Icons.Material.Filled.CheckCircle"
                               Class="mb-0">
@@ -345,10 +346,10 @@
                     </MudText>
 
                     <div class="d-flex align-center gap-2">
-                        <MudChip T="string" Size="Size.Small" Color="Color.Success" Variant="Variant.Filled">
+                        <MudChip T="string" Size="Size.Small" Color="Color.Success" Variant="Variant.Filled" Style="min-width: 80px;">
                             Ok: @cantidadOk
                         </MudChip>
-                        <MudChip T="string" Size="Size.Small" Color="@(cantidadError > 0 ? Color.Error : Color.Default)" Variant="Variant.Filled">
+                        <MudChip T="string" Size="Size.Small" Color="@(cantidadError > 0 ? Color.Error : Color.Default)" Variant="Variant.Filled" Style="min-width: 80px;">
                             Con error: @cantidadError
                         </MudChip>
                     </div>
@@ -403,26 +404,29 @@
     <DialogActions>
         <MudButton Variant="Variant.Filled"
                    Color="Color.Secondary"
+                   Class="toolbar-btn toolbar-btn"
                    OnClick="Cancelar"
-                   Style="min-width: 190px;">
+                   Style="min-width: 150px;">
             Cancelar
         </MudButton>
 
         <MudButton Variant="Variant.Filled"
                    Color="Color.Primary"
+                   Class="toolbar-btn toolbar-btn-primary"
                    StartIcon="@Icons.Material.Filled.Visibility"
                    OnClick="GenerarVistaPrevia"
                    Disabled="!IsFormValid() || !codigosCargados.Any() || procesandoArchivo"
-                   Style="min-width: 190px;">
+                   Style="min-width: 150px;">
             Vista Previa
         </MudButton>
 
         <MudButton Variant="Variant.Filled"
-                   Color="Color.Success"
+                   Color="Color.Info"
+                   Class="toolbar-btn toolbar-btn-info"
                    StartIcon="@Icons.Material.Filled.Upload"
                    OnClick="GenerarMasivo"
                    Disabled="!PuedeCargarRegistros()"
-                   Style="min-width: 190px;">
+                   Style="min-width: 150px;">
             Cargar Registros
         </MudButton>
     </DialogActions>

@@ -28,6 +28,12 @@
 
 
   <ItemGroup>
+    <Content Update="wwwroot\css\FichaForm.css">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Update="wwwroot\css\Style.css">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
     <Content Update="wwwroot\images\fondo-01.webp">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>

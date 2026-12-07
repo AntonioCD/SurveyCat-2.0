@@ -44,19 +44,19 @@
         @* Bloque de control inferior limpio, alineado a la derecha con padding de respiro *@
         <div class="d-flex justify-end gap-2 w-100 px-6 pb-6">
             <MudButton Variant="Variant.Filled"
-                       Color="Color.Secondary"
-                       OnClick="CloseModal"
-                       Class="px-6">
-                CANCELAR
+                       Color="Color.Default"
+                       Class="toolbar-btn toolbar-btn px-6"
+                       OnClick="CloseModal">
+                Cancelar
             </MudButton>
 
             @* Vinculamos el botón al ID del formulario para que ejecute el OnValidSubmit de forma nativa *@
             <MudButton Variant="Variant.Filled"
                        Color="Color.Primary"
+                       Class="toolbar-btn toolbar-btn-info px-6"
                        ButtonType="ButtonType.Submit"
-                       Form="loginForm"
-                       Class="px-6">
-                INICIAR SESIÓN
+                       Form="loginForm">
+                Iniciar Sesión
             </MudButton>
         </div>
     </DialogActions>

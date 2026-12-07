@@ -36,9 +36,9 @@
                     <CardHeaderActions>
                         <MudButton Variant="Variant.Outlined"
                                    StartIcon="@Icons.Material.Filled.PersonSearch"
-                                   Color="Color.Info"
-                                   OnClick="@(() => ShowModalPersonaSearchAsync())"
-                                   Class="mt-2 mr-2">
+                                   Class="toolbar-btn toolbar-btn-success mt-2 mr-2" 
+                                   Color="Color.Success"
+                                   OnClick="@(() => ShowModalPersonaSearchAsync())">
                             Buscar Persona
                         </MudButton>
                     </CardHeaderActions>
@@ -319,11 +319,11 @@
         </MudItem>
 
         <!-- ================= BOTONES DE ACCIÓN ================= -->
-        <MudItem xs="12" Class="d-flex justify-end gap-3 my-2">
-            <MudButton Variant="Variant.Filled" Color="Color.Secondary" OnClick="ReturnAction" StartIcon="@Icons.Material.Filled.Cancel">
+        <MudItem xs="12" Class="d-flex justify-end gap-2 my-2">
+            <MudButton Variant="Variant.Filled" Color="Color.Secondary" Class="toolbar-btn toolbar-btn" OnClick="ReturnAction" StartIcon="@Icons.Material.Filled.Cancel">
                 Cancelar
             </MudButton>
-            <MudButton Variant="Variant.Filled" Color="Color.Primary" ButtonType="ButtonType.Submit" StartIcon="@Icons.Material.Filled.Save">
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="toolbar-btn toolbar-btn-info" ButtonType="ButtonType.Submit" StartIcon="@Icons.Material.Filled.Save">
                 Guardar Propietario
             </MudButton>
         </MudItem>

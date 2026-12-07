@@ -22,17 +22,19 @@
         <div class="d-flex justify-center mud-width-full gap-4 pb-6">
             <MudButton Variant="Variant.Filled"
                        Color="Color.Default"
+                       Class="toolbar-btn toolbar-btn"
                        OnClick="CancelAction"
                        Size="Size.Large"
-                       Style="min-width: 150px;">
+                       Style="min-width: 120px;">
                 Cancelar
             </MudButton>
 
             <MudButton Variant="Variant.Filled"
                        Color="Color.Error"
+                       Class="toolbar-btn toolbar-btn-error"
                        OnClick="LogoutActionAsync"
                        Size="Size.Large"
-                       Style="min-width: 150px;"
+                       Style="min-width: 120px;"
                        DropShadow="false">
                 Cerrar sesión
             </MudButton>

@@ -100,6 +100,7 @@
                     <MudCardActions Class="d-flex justify-end gap-2 pa-4">
                         <MudButton Variant="Variant.Filled"
                                    Color="Color.Secondary"
+                                   Class="toolbar-btn toolbar-btn"
                                    OnClick="ReturnAction"
                                    StartIcon="@Icons.Material.Filled.Cancel">
                             Cancelar
@@ -107,6 +108,7 @@
 
                         <MudButton Variant="Variant.Filled"
                                    Color="Color.Primary"
+                                   Class="toolbar-btn toolbar-btn-info"
                                    ButtonType="ButtonType.Submit"
                                    Disabled="loading"
                                    StartIcon="@Icons.Material.Filled.Save">
@@ -132,9 +134,9 @@
                             {
                                 <MudButton Variant="Variant.Filled"
                                            StartIcon="@Icons.Material.Filled.Add"
-                                           Color="Color.Primary"
+                                           Color="Color.Success"
+                                           Class="toolbar-btn toolbar-btn-success mt-2 mr-2" 
                                            Size="Size.Medium"
-                                           Class="mt-2 mr-2"
                                            OnClick="@(() => AbrirFormularioAdjunto())">
                                     Agregar Adjunto
                                 </MudButton>
@@ -227,11 +229,13 @@
                                 <MudCardActions Class="d-flex justify-end gap-2 pa-3">
                                     <MudButton Variant="Variant.Outlined"
                                                Color="Color.Secondary"
+                                               Class="toolbar-btn toolbar-btn-tertiary"
                                                OnClick="@(() => CancelarAdjunto())">
                                         Cancelar
                                     </MudButton>
                                     <MudButton Variant="Variant.Filled"
-                                               Color="Color.Primary"
+                                               Color="Color.Info"
+                                               Class="toolbar-btn toolbar-btn-info"
                                                OnClick="@(async () => await GuardarAdjuntoAsync())"
                                                Disabled="@(!adjuntoListoParaGuardar)">
                                         Guardar Adjunto
@@ -294,6 +298,7 @@
             <MudItem xs="12" Class="d-flex justify-end gap-2 mb-4">
                 <MudButton Variant="Variant.Filled"
                            Color="Color.Secondary"
+                           Class="toolbar-btn toolbar-btn"
                            Size="Size.Large"
                            StartIcon="@Icons.Material.Filled.ArrowBack"
                            OnClick="@(() => Finalizar())">

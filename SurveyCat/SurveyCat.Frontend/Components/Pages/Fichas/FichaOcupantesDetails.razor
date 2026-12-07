@@ -18,7 +18,7 @@ else
                 @* Cabecera Superior del Módulo *@
                 <div class="d-flex align-center mud-paper pa-2 mb-0">
                     <MudText Typo="Typo.h6" Class="mr-4">OCUPANTES (@ficha?.CodEncuesta)</MudText>
-                    <MudButton Variant="Variant.Outlined" Class="mr-4" EndIcon="@Icons.Material.Filled.Add" Color="Color.Info" OnClick="@(() => RedirectToOcupanteForm())">Crear</MudButton>
+                    <MudButton Variant="Variant.Outlined" EndIcon="@Icons.Material.Filled.Add" Color="Color.Info" Class="toolbar-btn toolbar-btn-info mr-2" OnClick="@(() => RedirectToOcupanteForm())">Crear</MudButton>
                     <MudSpacer />
                     <FilterComponent ApplyFilter="SetFilterValue" />
                 </div>
@@ -61,22 +61,22 @@ else
                     <div style="width: 22%;">@context.TipoOcupante?.Nombre</div>
                     <div style="width: 22%;">@context.Parentesco?.Nombre</div>
                     <div style="width: 25%;">@(string.IsNullOrWhiteSpace(context.Persona?.Identificacion) ? "---" : context.Persona.Identificacion)</div>
-
                     <div style="width: 10%; text-align: center;" @onclick:stopPropagation="true">
-                        <div class="d-flex justify-center align-center">
-                            <MudTooltip Text="Editar">
-                                <MudIconButton Icon="@Icons.Material.Filled.Edit"
-                                               Variant="Variant.Outlined"
+                        <div class="d-flex justify-center align-center gap-1">
+                            <MudTooltip Text="Editar" Arrow="true">
+                                <MudIconButton Icon="@Icons.Material.Rounded.Edit"
+                                               Variant="Variant.Text"
                                                Color="Color.Warning"
                                                Size="Size.Small"
-                                               OnClick="@(() => RedirectToOcupanteForm(context.Id, true))"
-                                               Class="mr-2" />
+                                               Class="accion-btn accion-btn-edit"
+                                               OnClick="@(() => RedirectToOcupanteForm(context.Id, true))" />
                             </MudTooltip>
-                            <MudTooltip Text="Borrar">
-                                <MudIconButton Icon="@Icons.Material.Filled.Delete"
-                                               Variant="Variant.Outlined"
+                            <MudTooltip Text="Borrar" Arrow="true">
+                                <MudIconButton Icon="@Icons.Material.Rounded.DeleteOutline"
+                                               Variant="Variant.Text"
                                                Color="Color.Error"
                                                Size="Size.Small"
+                                               Class="accion-btn accion-btn-delete"
                                                OnClick="@(() => DeleteAsync(context))" />
                             </MudTooltip>
                         </div>
