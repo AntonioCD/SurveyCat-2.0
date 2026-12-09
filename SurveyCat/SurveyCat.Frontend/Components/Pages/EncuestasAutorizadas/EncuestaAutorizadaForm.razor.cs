@@ -14,6 +14,7 @@ public partial class EncuestaAutorizadaForm
     private EditContext editContext = null!;
     private bool loading = true;
     private bool isInitialized = false;
+    private bool submitAttempted = false;
     private List<Jornada>? jornadas;
     private List<Departamento>? departamentos;
     private List<Municipio>? municipios;
@@ -58,14 +59,30 @@ public partial class EncuestaAutorizadaForm
         if (editContext == null || editContext.Model != EncuestaAutorizada)
         {
             editContext = new EditContext(EncuestaAutorizada);
+            submitAttempted = false;
         }
 
         _ = LoadDataAsync();
     }
 
+    private async Task HandleValidSubmitAsync()
+    {
+        submitAttempted = true;
+        if (OnValidSubmit.HasDelegate)
+        {
+            await OnValidSubmit.InvokeAsync();
+        }
+    }
+
+    private void HandleInvalidSubmit()
+    {
+        submitAttempted = true;
+    }
+
     private async Task LoadDataAsync()
     {
         loading = true;
+        submitAttempted = false;
 
         try
         {
@@ -84,7 +101,7 @@ public partial class EncuestaAutorizadaForm
             }
 
             HidratarCamposDesdeCodigoExistente();
-            RecalcularYGuardarCodigo();
+            RecalcularYGuardarCodigo(notifyFieldChanged: false);
         }
         finally
         {
@@ -158,7 +175,7 @@ public partial class EncuestaAutorizadaForm
         return soloDigitos.Length == longitud ? soloDigitos : string.Empty;
     }
 
-    private void RecalcularYGuardarCodigo()
+    private void RecalcularYGuardarCodigo(bool notifyFieldChanged = true)
     {
         var esUnificada = EsParcelaUnificada();
         var esHorizontal = EsPropiedadHorizontal();
@@ -168,7 +185,10 @@ public partial class EncuestaAutorizadaForm
             EncuestaAutorizada.CodEncuesta = string.Empty;
             EncuestaAutorizada.Piso = null;
             EncuestaAutorizada.Apartamento = null;
-            editContext?.NotifyFieldChanged(FieldIdentifier.Create(() => EncuestaAutorizada.CodEncuesta));
+            if (notifyFieldChanged)
+            {
+                editContext?.NotifyFieldChanged(FieldIdentifier.Create(() => EncuestaAutorizada.CodEncuesta));
+            }
             return;
         }
 
@@ -214,13 +234,19 @@ public partial class EncuestaAutorizadaForm
         }
 
         EncuestaAutorizada.CodEncuesta = nuevoCodigo;
-        editContext?.NotifyFieldChanged(FieldIdentifier.Create(() => EncuestaAutorizada.CodEncuesta));
+        if (notifyFieldChanged)
+        {
+            editContext?.NotifyFieldChanged(FieldIdentifier.Create(() => EncuestaAutorizada.CodEncuesta));
+        }
     }
 
     private void TipoSectorChanged(TipoSector tipoSector)
     {
         EncuestaAutorizada.TipoSector = tipoSector;
-        editContext?.NotifyFieldChanged(FieldIdentifier.Create(() => EncuestaAutorizada.TipoSector));
+        if (submitAttempted)
+        {
+            editContext?.NotifyFieldChanged(FieldIdentifier.Create(() => EncuestaAutorizada.TipoSector));
+        }
         RecalcularYGuardarCodigo();
     }
 
@@ -249,7 +275,10 @@ public partial class EncuestaAutorizadaForm
         var digitos = Regex.Replace(valor ?? string.Empty, @"[^0-9]", string.Empty);
         var limpio = digitos.Length <= 2 ? digitos : digitos[..2];
         EncuestaAutorizada.Piso = string.IsNullOrEmpty(limpio) ? null : limpio;
-        editContext?.NotifyFieldChanged(FieldIdentifier.Create(() => EncuestaAutorizada.Piso));
+        if (submitAttempted)
+        {
+            editContext?.NotifyFieldChanged(FieldIdentifier.Create(() => EncuestaAutorizada.Piso));
+        }
         RecalcularYGuardarCodigo();
     }
 
@@ -258,7 +287,10 @@ public partial class EncuestaAutorizadaForm
         var digitos = Regex.Replace(valor ?? string.Empty, @"[^0-9]", string.Empty);
         var limpio = digitos.Length <= 2 ? digitos : digitos[..2];
         EncuestaAutorizada.Apartamento = string.IsNullOrEmpty(limpio) ? null : limpio;
-        editContext?.NotifyFieldChanged(FieldIdentifier.Create(() => EncuestaAutorizada.Apartamento));
+        if (submitAttempted)
+        {
+            editContext?.NotifyFieldChanged(FieldIdentifier.Create(() => EncuestaAutorizada.Apartamento));
+        }
         RecalcularYGuardarCodigo();
     }
 

@@ -6,10 +6,6 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
 
-  <ItemGroup>
-    <Content Remove="wwwroot\images\fondo-07.webp" />
-  </ItemGroup>
-
 
   <ItemGroup>
     <PackageReference Include="ExcelDataReader" Version="3.9.0" />
@@ -34,7 +30,7 @@
     <Content Update="wwwroot\css\Style.css">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
-    <Content Update="wwwroot\images\fondo-01.webp">
+    <Content Update="wwwroot\images\fondo-02.webp">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
     <Content Update="wwwroot\images\question.svg">

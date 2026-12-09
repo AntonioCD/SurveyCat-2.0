@@ -35,145 +35,179 @@ else
                     }
                     else if (dashboardData != null)
                     {
-                        <!-- ENCABEZADO COMPACTO -->
-                        <div class="mb-5">
-                            <MudText Typo="Typo.h5" Class="fw-bold" Color="Color.Primary">Panel de Control Catastral</MudText>
-                            <MudText Typo="Typo.body2" Color="Color.Secondary">
-                                Estado actual de encuestas, avances de digitación y flujo de aprobación.
-                            </MudText>
+                        <!-- ENCABEZADO DEL PANEL -->
+                        <div class="sc-dash-header mb-5">
+                            <div>
+                                <MudText Typo="Typo.h5" Class="sc-dash-title">Panel de Control Catastral</MudText>
+                                <MudText Typo="Typo.body2" Class="sc-dash-subtitle">
+                                    Estado actual de encuestas, avances de digitación y flujo de aprobación.
+                                </MudText>
+                            </div>
                         </div>
 
-                        <!-- SECCIÓN 1: TARJETAS KPI DENSAS Y COMPACTAS -->
-                        <MudGrid Class="mb-5" Spacing="2">
+                        <!-- SECCIÓN 1: TARJETAS KPI -->
+                        <MudGrid Class="mb-5" Spacing="3">
                             <!-- Total Registradas -->
                             <MudItem xs="12" sm="6" md="3">
-                                <MudPaper Elevation="1" Class="pa-4 rounded-lg d-flex align-center justify-space-between mud-border-lines-default">
-                                    <div>
-                                        <MudText Typo="Typo.caption" Class="fw-semibold text-uppercase" Color="Color.Secondary">Total Registradas</MudText>
-                                        <MudText Typo="Typo.h4" Class="fw-bold my-1">@dashboardData.TotalFichas</MudText>
-                                        <MudText Typo="Typo.caption" Color="Color.Primary" Class="fw-bold">100% del total</MudText>
+                                <div class="sc-kpi-card sc-kpi-primary">
+                                    <div class="sc-kpi-body">
+                                        <span class="sc-kpi-label">Total Registradas</span>
+                                        <span class="sc-kpi-value">@dashboardData.TotalFichas</span>
+                                        <span class="sc-kpi-meta text-primary">100% del total</span>
                                     </div>
-                                    <div class="pa-3 rounded-circle" style="background-color: var(--mud-palette-primary-hover);">
-                                        <MudIcon Icon="@Icons.Material.Filled.FolderSpecial" Color="Color.Primary" Size="Size.Medium" />
+                                    <div class="sc-kpi-icon-box icon-primary">
+                                        <MudIcon Icon="@Icons.Material.Rounded.FolderSpecial" Size="Size.Medium" />
                                     </div>
-                                </MudPaper>
+                                </div>
                             </MudItem>
 
                             <!-- Control de Calidad -->
                             <MudItem xs="12" sm="6" md="3">
-                                <MudPaper Elevation="1" Class="pa-4 rounded-lg d-flex align-center justify-space-between border-all mud-border-lines-default">
-                                    <div>
-                                        <MudText Typo="Typo.caption" Class="fw-semibold text-uppercase" Color="Color.Secondary">Control Calidad</MudText>
-                                        <MudText Typo="Typo.h4" Class="fw-bold my-1" Color="Color.Warning">@dashboardData.TotalFichasControlCalidad</MudText>
-                                        <MudText Typo="Typo.caption" Color="Color.Warning" Class="fw-bold">Pendientes de revisión</MudText>
+                                <div class="sc-kpi-card sc-kpi-warning">
+                                    <div class="sc-kpi-body">
+                                        <span class="sc-kpi-label">Control Calidad</span>
+                                        <span class="sc-kpi-value value-warning">@dashboardData.TotalFichasControlCalidad</span>
+                                        <span class="sc-kpi-meta meta-warning">Pendientes de revisión</span>
                                     </div>
-                                    <div class="pa-3 rounded-circle" style="background-color: var(--mud-palette-warning-hover);">
-                                        <MudIcon Icon="@Icons.Material.Filled.FactCheck" Color="Color.Warning" Size="Size.Medium" />
+                                    <div class="sc-kpi-icon-box icon-warning">
+                                        <MudIcon Icon="@Icons.Material.Rounded.FactCheck" Size="Size.Medium" />
                                     </div>
-                                </MudPaper>
+                                </div>
                             </MudItem>
 
                             <!-- En Corrección -->
                             <MudItem xs="12" sm="6" md="3">
-                                <MudPaper Elevation="1" Class="pa-4 rounded-lg d-flex align-center justify-space-between border-all mud-border-lines-default">
-                                    <div>
-                                        <MudText Typo="Typo.caption" Class="fw-semibold text-uppercase" Color="Color.Secondary">En Corrección</MudText>
-                                        <MudText Typo="Typo.h4" Class="fw-bold my-1" Color="Color.Error">@dashboardData.TotalFichasEnCorrecion</MudText>
-                                        <MudText Typo="Typo.caption" Color="Color.Error" Class="fw-bold">Con observaciones</MudText>
+                                <div class="sc-kpi-card sc-kpi-error">
+                                    <div class="sc-kpi-body">
+                                        <span class="sc-kpi-label">En Corrección</span>
+                                        <span class="sc-kpi-value value-error">@dashboardData.TotalFichasEnCorrecion</span>
+                                        <span class="sc-kpi-meta meta-error">Con observaciones</span>
                                     </div>
-                                    <div class="pa-3 rounded-circle" style="background-color: var(--mud-palette-error-hover);">
-                                        <MudIcon Icon="@Icons.Material.Filled.AssignmentReturn" Color="Color.Error" Size="Size.Medium" />
+                                    <div class="sc-kpi-icon-box icon-error">
+                                        <MudIcon Icon="@Icons.Material.Rounded.AssignmentReturn" Size="Size.Medium" />
                                     </div>
-                                </MudPaper>
+                                </div>
                             </MudItem>
 
                             <!-- Aprobadas -->
                             <MudItem xs="12" sm="6" md="3">
-                                <MudPaper Elevation="1" Class="pa-4 rounded-lg d-flex align-center justify-space-between border-all mud-border-lines-default">
-                                    <div>
-                                        <MudText Typo="Typo.caption" Class="fw-semibold text-uppercase" Color="Color.Secondary">Aprobadas</MudText>
-                                        <MudText Typo="Typo.h4" Class="fw-bold my-1" Color="Color.Success">@dashboardData.TotalFichasAprobadas</MudText>
-                                        <MudText Typo="Typo.caption" Color="Color.Success" Class="fw-bold">Finalizadas</MudText>
+                                <div class="sc-kpi-card sc-kpi-success">
+                                    <div class="sc-kpi-body">
+                                        <span class="sc-kpi-label">Aprobadas</span>
+                                        <span class="sc-kpi-value value-success">@dashboardData.TotalFichasAprobadas</span>
+                                        <span class="sc-kpi-meta meta-success">Finalizadas</span>
                                     </div>
-                                    <div class="pa-3 rounded-circle" style="background-color: var(--mud-palette-success-hover);">
-                                        <MudIcon Icon="@Icons.Material.Filled.Verified" Color="Color.Success" Size="Size.Medium" />
+                                    <div class="sc-kpi-icon-box icon-success">
+                                        <MudIcon Icon="@Icons.Material.Rounded.Verified" Size="Size.Medium" />
                                     </div>
-                                </MudPaper>
+                                </div>
                             </MudItem>
                         </MudGrid>
 
                         <!-- SECCIÓN 2: ANÁLISIS Y NAVEGACIÓN -->
                         <MudGrid Class="mb-5" Spacing="3">
                             <MudItem xs="12" md="7" lg="8">
-                                <MudPaper Elevation="1" Class="pa-4 rounded-lg border-all mud-border-lines-default h-100">
-                                    <div class="d-flex align-center justify-space-between mb-3 pb-2 border-b-1 mud-border-lines-default">
-                                        <MudText Typo="Typo.subtitle1" Class="fw-bold">Rendimiento Mensual</MudText>
-                                        <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" Class="fw-semibold">Últimos 6 meses</MudChip>
+                                <div class="sc-dash-card h-100">
+                                    <div class="sc-dash-card-header">
+                                        <div>
+                                            <span class="sc-card-title">Rendimiento Mensual</span>
+                                            <span class="sc-card-subtitle">Volumen de fichas levantadas por periodo</span>
+                                        </div>
+                                        <span class="sc-period-badge">Últimos 6 meses</span>
                                     </div>
-                                    <MudChart ChartType="ChartType.Bar" ChartSeries="@Series" XAxisLabels="@XAxisLabels" Width="100%" Height="240px" />
-                                </MudPaper>
+                                    <div class="sc-chart-body">
+                                        @{
+                                            var datosSerie = Series.FirstOrDefault()?.Data ?? Array.Empty<double>();
+                                            var maxValor = datosSerie.Any() ? Math.Max(datosSerie.Max(), 1) : 1;
+                                        }
+
+                                        <div class="sc-modern-chart">
+                                            <div class="sc-chart-bars-area">
+                                                @for (int i = 0; i < XAxisLabels.Length; i++)
+                                                {
+                                                    var valor = i < datosSerie.Length ? datosSerie[i] : 0;
+                                                    var porcentaje = Math.Round((valor / maxValor) * 100, 1);
+                                                    var tieneDatos = valor > 0;
+
+                                                    <div class="sc-chart-col" title="@($"{XAxisLabels[i]}: {valor} fichas")">
+                                                        <span class="sc-bar-value @(tieneDatos ? "has-value" : "")">@valor</span>
+                                                        <div class="sc-bar-track">
+                                                            <div class="sc-bar-fill @(tieneDatos ? "active-bar" : "empty-bar")"
+                                                                 style="height: @(tieneDatos ? $"{porcentaje}%" : "6px");">
+                                                            </div>
+                                                        </div>
+                                                        <span class="sc-bar-label @(tieneDatos ? "active-label" : "")">@XAxisLabels[i]</span>
+                                                    </div>
+                                                }
+                                            </div>
+
+                                            <div class="sc-chart-legend">
+                                                <span class="sc-legend-dot"></span>
+                                                <span>Fichas Levantadas</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
                             </MudItem>
 
                             <MudItem xs="12" md="5" lg="4">
-                                <MudPaper Elevation="1" Class="pa-4 rounded-lg border-all mud-border-lines-default h-100 d-flex flex-column justify-space-between">
-                                    <div>
-                                        <MudText Typo="Typo.subtitle1" Class="fw-bold mb-3 pb-2 border-b-1 mud-border-lines-default">
-                                            Módulos Principales
-                                        </MudText>
-
-                                        <MudList T="string" Clickable="true" Class="pa-0">
-                                            <MudListItem Href="/fichas" Class="rounded-lg mb-2 pa-2 border-all mud-border-lines-default">
-                                                <AvatarContent>
-                                                    <MudAvatar Color="Color.Primary" Variant="Variant.Outlined" Size="Size.Small">
-                                                        <MudIcon Icon="@Icons.Material.Filled.Folder" Size="Size.Small" />
-                                                    </MudAvatar>
-                                                </AvatarContent>
-                                                <ChildContent>
-                                                    <MudText Typo="Typo.body2" Class="fw-bold">Gestión de Fichas</MudText>
-                                                    <MudText Typo="Typo.caption" Color="Color.Secondary">Buscar y administrar encuestas</MudText>
-                                                </ChildContent>
-                                            </MudListItem>
-
-                                            <MudListItem Href="/personalEncuestas" Class="rounded-lg mb-2 pa-2 border-all mud-border-lines-default">
-                                                <AvatarContent>
-                                                    <MudAvatar Color="Color.Secondary" Variant="Variant.Outlined" Size="Size.Small">
-                                                        <MudIcon Icon="@Icons.Material.Filled.People" Size="Size.Small" />
-                                                    </MudAvatar>
-                                                </AvatarContent>
-                                                <ChildContent>
-                                                    <MudText Typo="Typo.body2" Class="fw-bold">Personal Técnico</MudText>
-                                                    <MudText Typo="Typo.caption" Color="Color.Secondary">Encuestadores y supervisores</MudText>
-                                                </ChildContent>
-                                            </MudListItem>
-
-                                            <MudListItem Href="/diccionarios" Class="rounded-lg pa-2 border-all mud-border-lines-default">
-                                                <AvatarContent>
-                                                    <MudAvatar Color="Color.Info" Variant="Variant.Outlined" Size="Size.Small">
-                                                        <MudIcon Icon="@Icons.Material.Filled.LibraryBooks" Size="Size.Small" />
-                                                    </MudAvatar>
-                                                </AvatarContent>
-                                                <ChildContent>
-                                                    <MudText Typo="Typo.body2" Class="fw-bold">Diccionarios</MudText>
-                                                    <MudText Typo="Typo.caption" Color="Color.Secondary">Catálogos y variables del sistema</MudText>
-                                                </ChildContent>
-                                            </MudListItem>
-                                        </MudList>
+                                <div class="sc-dash-card h-100">
+                                    <div class="sc-dash-card-header">
+                                        <div>
+                                            <span class="sc-card-title">Módulos Principales</span>
+                                            <span class="sc-card-subtitle">Accesos directos del sistema</span>
+                                        </div>
                                     </div>
-                                </MudPaper>
+
+                                    <div class="sc-module-list">
+                                        <a href="/fichas" class="sc-module-item">
+                                            <div class="sc-module-icon icon-primary">
+                                                <MudIcon Icon="@Icons.Material.Rounded.Folder" Size="Size.Small" />
+                                            </div>
+                                            <div class="sc-module-text">
+                                                <span class="sc-module-title">Gestión de Fichas</span>
+                                                <span class="sc-module-desc">Buscar y administrar encuestas</span>
+                                            </div>
+                                            <span class="sc-module-arrow" aria-hidden="true">›</span>
+                                        </a>
+
+                                        <a href="/personalEncuestas" class="sc-module-item">
+                                            <div class="sc-module-icon icon-navy">
+                                                <MudIcon Icon="@Icons.Material.Rounded.People" Size="Size.Small" />
+                                            </div>
+                                            <div class="sc-module-text">
+                                                <span class="sc-module-title">Personal Técnico</span>
+                                                <span class="sc-module-desc">Encuestadores y supervisores</span>
+                                            </div>
+                                            <span class="sc-module-arrow" aria-hidden="true">›</span>
+                                        </a>
+
+                                        <a href="/diccionarios" class="sc-module-item">
+                                            <div class="sc-module-icon icon-teal">
+                                                <MudIcon Icon="@Icons.Material.Rounded.LibraryBooks" Size="Size.Small" />
+                                            </div>
+                                            <div class="sc-module-text">
+                                                <span class="sc-module-title">Diccionarios</span>
+                                                <span class="sc-module-desc">Catálogos y variables del sistema</span>
+                                            </div>
+                                            <span class="sc-module-arrow" aria-hidden="true">›</span>
+                                        </a>
+                                    </div>
+                                </div>
                             </MudItem>
                         </MudGrid>
 
                         <!-- SECCIÓN 3: ACTIVIDAD RECIENTE -->
-                        <MudPaper Elevation="1" Class="rounded-lg border-all mud-border-lines-default overflow-hidden">
-                            <div class="pa-4 d-flex align-center justify-space-between border-b-1 mud-border-lines-default" style="background-color: var(--mud-palette-background-grey);">
+                        <div class="sc-dash-card">
+                            <div class="sc-dash-card-header sc-table-toolbar">
                                 <div>
-                                    <MudText Typo="Typo.subtitle1" Class="fw-bold">Últimas Fichas Registradas</MudText>
-                                    <MudText Typo="Typo.caption" Color="Color.Secondary">Fichas ingresadas recientemente al sistema</MudText>
+                                    <span class="sc-card-title">Últimas Fichas Registradas</span>
+                                    <span class="sc-card-subtitle">Fichas ingresadas recientemente al sistema</span>
                                 </div>
-                                <MudButton Color="Color.Primary"
-                                           Variant="Variant.Outlined"
+                                <MudButton Variant="Variant.Outlined"
                                            Size="Size.Small"
-                                           EndIcon="@Icons.Material.Filled.ArrowForward"
+                                           EndIcon="@Icons.Material.Rounded.ArrowForward"
+                                           Class="toolbar-btn toolbar-btn-primary"
                                            Href="/fichas">
                                     Ver Lista Completa
                                 </MudButton>
@@ -189,9 +223,7 @@ else
                                 </HeaderContent>
                                 <RowTemplate Context="fila">
                                     <MudTd DataLabel="Código">
-                                        <MudText Typo="Typo.body2" Class="fw-bold" Color="Color.Primary">
-                                            @fila.Codigo
-                                        </MudText>
+                                        <span class="sc-code-link">@fila.Codigo</span>
                                     </MudTd>
                                     <MudTd DataLabel="Departamento">@fila.Departamento</MudTd>
                                     <MudTd DataLabel="Fecha">@fila.FechaEncuesta</MudTd>
@@ -211,7 +243,7 @@ else
                                     </MudTd>
                                 </RowTemplate>
                             </MudTable>
-                        </MudPaper>
+                        </div>
                     }
                 </Authorized>
             </AuthorizeView>
@@ -220,6 +252,12 @@ else
 }
 
 @code {
+    private readonly ChartOptions barChartOptions = new()
+    {
+        YAxisTicks = 5,
+        InterpolationOption = InterpolationOption.Straight
+    };
+
     private static string GetEstadoCssClass(string? estado)
     {
         if (string.IsNullOrWhiteSpace(estado))
@@ -245,141 +283,3 @@ else
         return "status-neutral";
     }
 }
-
-<style>
-    /* Contenedor principal */
-    .hero-faded-wrapper {
-        position: relative;
-        width: 100%;
-        min-height: calc(100vh - 110px);
-        overflow: hidden;
-        border-radius: 5px;
-        background-color: var(--mud-palette-background);
-    }
-
-    /* Imagen de fondo con transparencia ajustable */
-    .faded-edge-image {
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        background-image: url('images/fondo-01.webp');
-        background-size: cover;
-        background-position: center center;
-        background-repeat: no-repeat;
-        opacity: 1.0;
-    }
-
-    /* Capa de tinte tecnológico opcional con transparencia */
-    .hero-overlay-pattern {
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        background-size: 100% 100%, 24px 24px;
-        z-index: 2;
-    }
-
-    /* Pill de estado ligero y moderno */
-    .home-status-pill {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        height: 24px;
-        padding: 0 10px;
-        border-radius: 999px;
-        border: 1px solid transparent;
-        font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-        font-size: 0.75rem;
-        font-weight: 600;
-        line-height: 1;
-        white-space: nowrap;
-    }
-
-    .home-status-dot {
-        width: 6px;
-        height: 6px;
-        border-radius: 50%;
-        background-color: currentColor;
-        flex-shrink: 0;
-    }
-
-    .home-status-pill.status-info {
-        background-color: #eff6ff;
-        border-color: #93c5fd;
-        color: #1d4ed8;
-    }
-
-    .home-status-pill.status-success {
-        background-color: #ecfdf5;
-        border-color: #6ee7b7;
-        color: #047857;
-    }
-
-    .home-status-pill.status-warning {
-        background-color: #fffbeb;
-        border-color: #fcd34d;
-        color: #b45309;
-    }
-
-    .home-status-pill.status-error {
-        background-color: #fef2f2;
-        border-color: #fca5a5;
-        color: #b91c1c;
-    }
-
-    .home-status-pill.status-neutral {
-        background-color: #f8fafc;
-        border-color: #cbd5e1;
-        color: #475569;
-    }
-
-    /* Botón "Ir" compacto y alineado al estilo moderno de la tabla */
-    .home-go-btn {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 4px;
-        min-width: 54px;
-        height: 28px;
-        padding: 0 10px;
-        border-radius: 6px;
-        border: 1px solid #93c5fd;
-        background-color: #eff6ff;
-        color: #1d4ed8;
-        font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-        font-size: 0.8125rem;
-        font-weight: 600;
-        line-height: 1;
-        text-decoration: none;
-        transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
-    }
-
-        .home-go-btn:hover {
-            border-color: #2563eb;
-            background-color: #dbeafe;
-            color: #1e40af;
-            transform: translateY(-1px);
-        }
-
-        .home-go-btn:active {
-            transform: translateY(0);
-        }
-
-        .home-go-btn:focus-visible {
-            outline: 2px solid #2563eb;
-            outline-offset: 1px;
-        }
-
-    .home-go-arrow {
-        font-size: 0.9rem;
-        line-height: 1;
-        transition: transform 0.15s ease;
-    }
-
-    .home-go-btn:hover .home-go-arrow {
-        transform: translateX(2px);
-    }
-</style>
