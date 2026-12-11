@@ -1,12 +1,26 @@
+using ExcelDataReader.Log;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.EntityFrameworkCore.Metadata;
 using MudBlazor;
+using SurveyCat.Frontend.Components.Pages.Fichas;
 using SurveyCat.Frontend.Components.Pages.Personas;
+using SurveyCat.Frontend.Components.Shared;
+using SurveyCat.Frontend.Helpers;
 using SurveyCat.Frontend.Repositories;
 using SurveyCat.Shared.Constants;
 using SurveyCat.Shared.Entities;
 using SurveyCat.Shared.Enums;
 using System;
+using System.Net.NetworkInformation;
+using System.Reflection.Emit;
+using System.Reflection.Metadata;
+using static MudBlazor.CategoryTypes;
+using static MudBlazor.Colors;
+using static MudBlazor.Icons.Material;
+using static System.Collections.Specialized.BitVector32;
+using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace SurveyCat.Frontend.Components.Pages.Fichas;
 
@@ -82,9 +96,12 @@ public partial class FichaForm
 
     private bool TieneInformante => Ficha?.InformanteId.HasValue == true && Ficha.InformanteId.Value > 0;
 
+    private bool EsFichaSoloLectura => EstadoFichaHelper.EsSoloLectura(selectedEstado?.Nombre ?? Ficha?.Estado?.Nombre);
+
     private bool BloquearCamposAutorizados =>
-    (Ficha?.Id == 0 && selectedEncuestaAutorizada != null) ||
-    (Ficha?.Id != 0 && !string.IsNullOrWhiteSpace(Ficha?.CodEncuesta));
+        EsFichaSoloLectura ||
+        (Ficha?.Id == 0 && selectedEncuestaAutorizada != null) ||
+        (Ficha?.Id != 0 && !string.IsNullOrWhiteSpace(Ficha?.CodEncuesta));
 
     #endregion Computed Properties
 
@@ -363,7 +380,7 @@ public partial class FichaForm
 
     private void EncuestaAutorizadaChanged(EncuestaAutorizada encuestaAutorizada)
     {
-        if (encuestaAutorizada == null) return;
+        if (encuestaAutorizada == null || EsFichaSoloLectura) return;
 
         selectedEncuestaAutorizada = encuestaAutorizada;
 
@@ -414,30 +431,35 @@ public partial class FichaForm
 
     private void JornadaChanged(Jornada jornada)
     {
+        if (EsFichaSoloLectura) return;
         selectedJornada = jornada;
         Ficha.JornadaId = jornada?.Id ?? 0;
     }
 
     private void EncuestadorChanged(PersonalEncuesta encuestador)
     {
+        if (EsFichaSoloLectura) return;
         selectedEncuestador = encuestador;
         Ficha.EncuestadorId = encuestador?.Id ?? 0;
     }
 
     private void TecnicoCatastralChanged(PersonalEncuesta tecnicoCatastral)
     {
+        if (EsFichaSoloLectura) return;
         selectedTecnicoCatastral = tecnicoCatastral;
         Ficha.TecnicoCatastralId = tecnicoCatastral?.Id ?? 0;
     }
 
     private void SupervisorChanged(PersonalEncuesta supervisor)
     {
+        if (EsFichaSoloLectura) return;
         selectedSupervisor = supervisor;
         Ficha.CoordinadorId = supervisor?.Id ?? 0;
     }
 
     private void UnidadMedidaChanged(Diccionario? unidadMedida)
     {
+        if (EsFichaSoloLectura) return;
         selectedUnidadMedida = unidadMedida;
         Ficha.UnidadMedidaId = unidadMedida?.Id;
     }
@@ -451,31 +473,35 @@ public partial class FichaForm
 
     private void OrigenTierraChanged(Diccionario? origenTierra)
     {
+        if (EsFichaSoloLectura) return;
         selectedOrigenTierra = origenTierra;
         Ficha.OrigenTierraId = origenTierra?.Id;
     }
 
     private void ServidumbreAguaChanged(Diccionario? servidumbreAgua)
     {
+        if (EsFichaSoloLectura) return;
         selectedServidumbreAgua = servidumbreAgua;
         Ficha.ServidumbreAguaId = servidumbreAgua?.Id;
     }
 
     private void ServidumbrePaseChanged(Diccionario? servidumbrePase)
     {
+        if (EsFichaSoloLectura) return;
         selectedServidumbrePase = servidumbrePase;
         Ficha.ServidumbrePaseId = servidumbrePase?.Id;
     }
 
     private void ServidumbreOtraChanged(Diccionario? servidumbreOtra)
     {
+        if (EsFichaSoloLectura) return;
         selectedServidumbreOtra = servidumbreOtra;
         Ficha.ServidumbreOtraId = servidumbreOtra?.Id;
     }
 
     private async Task DepartamentoChangedAsync(Departamento departamento)
     {
-        if (departamento == null) return;
+        if (departamento == null || EsFichaSoloLectura) return;
 
         selectedDepartamento = departamento;
         selectedMunicipio = null;
@@ -496,7 +522,7 @@ public partial class FichaForm
 
     private async Task MunicipioChangedAsync(Municipio municipio)
     {
-        if (municipio == null) return;
+        if (municipio == null || EsFichaSoloLectura) return;
 
         selectedMunicipio = municipio;
         Ficha.MunicipioId = municipio.Id;
@@ -518,7 +544,7 @@ public partial class FichaForm
 
     private async Task BarrioComarcaChangedAsync(BarrioComarca barrioComarca)
     {
-        if (barrioComarca == null) return;
+        if (barrioComarca == null || EsFichaSoloLectura) return;
 
         selectedBarrioComarca = barrioComarca;
         Ficha.BarrioComarcaId = barrioComarca.Id;
@@ -532,18 +558,21 @@ public partial class FichaForm
 
     private void CaserioChanged(Caserio? caserio)
     {
+        if (EsFichaSoloLectura) return;
         selectedCaserio = caserio;
         Ficha.CaserioId = caserio?.Id;
     }
 
     private void RelacionInformanteParcelaChanged(Diccionario? relacionInformanteParcela)
     {
+        if (EsFichaSoloLectura) return;
         selectedRelacionInformanteParcela = relacionInformanteParcela;
         Ficha.RelacionInformanteParcelaId = relacionInformanteParcela?.Id;
     }
 
     private void RelacionInformantePropietarioChanged(Diccionario? relacionInformantePropietario)
     {
+        if (EsFichaSoloLectura) return;
         selectedRelacionInformantePropietario = relacionInformantePropietario;
         Ficha.RelacionInformantePropietarioId = relacionInformantePropietario?.Id;
 
@@ -757,6 +786,12 @@ public partial class FichaForm
 
     private async Task HandleValidSubmitInternal()
     {
+        if (EsFichaSoloLectura)
+        {
+            Snackbar.Add("La ficha se encuentra en un estado de solo lectura y no puede modificarse.", Severity.Warning);
+            return;
+        }
+
         bool esNuevaFicha = Ficha.Id == 0;
 
         await OnValidSubmit.InvokeAsync();
@@ -775,6 +810,8 @@ public partial class FichaForm
 
     private async Task ShowModalPersonaSearchAsync()
     {
+        if (EsFichaSoloLectura) return;
+
         var options = new DialogOptions
         {
             CloseOnEscapeKey = true,
@@ -820,6 +857,8 @@ public partial class FichaForm
 
     private void QuitarInformante()
     {
+        if (EsFichaSoloLectura) return;
+
         informante = null;
         Ficha.Informante = null;
         Ficha.InformanteId = null;
@@ -836,6 +875,8 @@ public partial class FichaForm
 
     private async Task MarcarComoDigitadoAsync()
     {
+        if (EsFichaSoloLectura) return;
+
         var estadoDigitado = listaEstado.FirstOrDefault(e =>
             e.Nombre.Equals("Digitado", StringComparison.OrdinalIgnoreCase) ||
             e.Nombre.Contains("Digitado", StringComparison.OrdinalIgnoreCase));
@@ -929,14 +970,7 @@ public partial class FichaForm
 
         return responseHttp.Response;
     }
-
-    private bool EsEstadoDigitado()
-    {
-        var nombreEstado = selectedEstado?.Nombre ?? Ficha.Estado?.Nombre;
-        return !string.IsNullOrWhiteSpace(nombreEstado) &&
-               nombreEstado.Contains("Digitado", StringComparison.OrdinalIgnoreCase);
-    }
-
+        
     private Color GetColorEstado(string? estado)
     {
         if (string.IsNullOrWhiteSpace(estado)) return Color.Default;

@@ -1,3 +1,13 @@
 ﻿@page "/colindantes/edit/{Id:int}/{FichaId:int}"
 
-<ColindanteForm Colindante="colindante" OnValidSubmit="EditAsync" ReturnAction="Return" />
+@if (colindante is null)
+{
+    <Loading />
+}
+else
+{
+    <ColindanteForm Colindante="colindante"
+                    ReadOnly="@esSoloLectura"
+                    OnValidSubmit="EditAsync"
+                    ReturnAction="Return" />
+}

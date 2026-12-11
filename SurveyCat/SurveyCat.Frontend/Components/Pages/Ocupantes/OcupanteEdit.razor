@@ -1,4 +1,13 @@
 ﻿@page "/ocupantes/edit/{Id:int}/{FichaId:int}"
 
-<OcupanteForm Ocupante="ocupante" OnValidSubmit="EditAsync" ReturnAction="Return" />
-
+@if (ocupante is null)
+{
+    <Loading />
+}
+else
+{
+    <OcupanteForm Ocupante="ocupante"
+                  ReadOnly="@esSoloLectura"
+                  OnValidSubmit="EditAsync"
+                  ReturnAction="Return" />
+}

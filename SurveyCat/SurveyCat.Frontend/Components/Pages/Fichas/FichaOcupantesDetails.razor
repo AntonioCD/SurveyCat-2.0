@@ -18,7 +18,16 @@ else
                 @* Cabecera Superior del Módulo *@
                 <div class="d-flex align-center mud-paper pa-2 mb-0">
                     <MudText Typo="Typo.h6" Class="mr-4">OCUPANTES (@ficha?.CodEncuesta)</MudText>
-                    <MudButton Variant="Variant.Outlined" EndIcon="@Icons.Material.Filled.Add" Color="Color.Info" Class="toolbar-btn toolbar-btn-info mr-2" OnClick="@(() => RedirectToOcupanteForm())">Crear</MudButton>
+                    @if (!EstaBloqueado)
+                    {
+                        <MudButton Variant="Variant.Outlined"
+                                   EndIcon="@Icons.Material.Filled.Add"
+                                   Color="Color.Info"
+                                   Class="toolbar-btn toolbar-btn-info mr-2"
+                                   OnClick="@(() => RedirectToOcupanteForm())">
+                            Crear
+                        </MudButton>
+                    }
                     <MudSpacer />
                     <FilterComponent ApplyFilter="SetFilterValue" />
                 </div>
@@ -45,14 +54,17 @@ else
                     @* Renderizamos una mini zona de arrastre por cada Item disponible *@
                     @foreach (var ocup in ocupantes.OrderBy(f => f.Item))
                     {
-                        <MudDropZone T="Ocupante" Identifier="@ocup.Item.ToString()" Class="d-flex flex-column gap-2" />
+                        <MudDropZone T="Ocupante"
+                                     Identifier="@ocup.Item.ToString()"
+                                     Disabled="@EstaBloqueado"
+                                     Class="d-flex flex-column gap-2" />
                     }
                 }
             </ChildContent>
             <ItemRenderer>
                 @* Fila Interactiva y Arrastrable *@
                 <div class="d-flex align-center pa-3 mud-paper mud-elevation-1 mud-ripple mt-1"
-                     style="cursor: grab; background-color: var(--mud-palette-background-grey); border-left: 4px solid var(--mud-palette-info);">
+                     style="@($"cursor: {(EstaBloqueado ? "default" : "grab")}; background-color: var(--mud-palette-background-grey); border-left: 4px solid var(--mud-palette-info);")">
 
                     <div style="width: 8%; text-align: center;">
                         <MudChip T="string" Color="Color.Info" Size="Size.Small" Variant="Variant.Text"><b>@context.Item</b></MudChip>
@@ -63,22 +75,36 @@ else
                     <div style="width: 25%;">@(string.IsNullOrWhiteSpace(context.Persona?.Identificacion) ? "---" : context.Persona.Identificacion)</div>
                     <div style="width: 10%; text-align: center;" @onclick:stopPropagation="true">
                         <div class="d-flex justify-center align-center gap-1">
-                            <MudTooltip Text="Editar" Arrow="true">
-                                <MudIconButton Icon="@Icons.Material.Rounded.Edit"
-                                               Variant="Variant.Text"
-                                               Color="Color.Warning"
-                                               Size="Size.Small"
-                                               Class="accion-btn accion-btn-edit"
-                                               OnClick="@(() => RedirectToOcupanteForm(context.Id, true))" />
-                            </MudTooltip>
-                            <MudTooltip Text="Borrar" Arrow="true">
-                                <MudIconButton Icon="@Icons.Material.Rounded.DeleteOutline"
-                                               Variant="Variant.Text"
-                                               Color="Color.Error"
-                                               Size="Size.Small"
-                                               Class="accion-btn accion-btn-delete"
-                                               OnClick="@(() => DeleteAsync(context))" />
-                            </MudTooltip>
+                            @if (EstaBloqueado)
+                            {
+                                <MudTooltip Text="Ver detalle" Arrow="true">
+                                    <MudIconButton Icon="@Icons.Material.Rounded.Visibility"
+                                                   Variant="Variant.Text"
+                                                   Color="Color.Info"
+                                                   Size="Size.Small"
+                                                   Class="accion-btn"
+                                                   OnClick="@(() => RedirectToOcupanteForm(context.Id, true))" />
+                                </MudTooltip>
+                            }
+                            else
+                            {
+                                <MudTooltip Text="Editar" Arrow="true">
+                                    <MudIconButton Icon="@Icons.Material.Rounded.Edit"
+                                                   Variant="Variant.Text"
+                                                   Color="Color.Warning"
+                                                   Size="Size.Small"
+                                                   Class="accion-btn accion-btn-edit"
+                                                   OnClick="@(() => RedirectToOcupanteForm(context.Id, true))" />
+                                </MudTooltip>
+                                <MudTooltip Text="Borrar" Arrow="true">
+                                    <MudIconButton Icon="@Icons.Material.Rounded.DeleteOutline"
+                                                   Variant="Variant.Text"
+                                                   Color="Color.Error"
+                                                   Size="Size.Small"
+                                                   Class="accion-btn accion-btn-delete"
+                                                   OnClick="@(() => DeleteAsync(context))" />
+                                </MudTooltip>
+                            }
                         </div>
                     </div>
                 </div>

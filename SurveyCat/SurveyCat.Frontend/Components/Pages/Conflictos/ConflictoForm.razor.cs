@@ -26,6 +26,7 @@ public partial class ConflictoForm
     [EditorRequired, Parameter] public Conflicto Conflicto { get; set; } = null!;
     [EditorRequired, Parameter] public EventCallback OnValidSubmit { get; set; }
     [EditorRequired, Parameter] public EventCallback ReturnAction { get; set; }
+    [Parameter] public bool ReadOnly { get; set; }
 
     protected override void OnParametersSet()
     {
@@ -42,8 +43,18 @@ public partial class ConflictoForm
             editContext = new EditContext(Conflicto);
         }
 
-        // Disparar carga asíncrona sin bloquear el render
         _ = LoadDataAsync();
+    }
+
+    private async Task HandleValidSubmitInternal()
+    {
+        if (ReadOnly)
+        {
+            Snackbar.Add("El conflicto se encuentra en un estado de solo lectura y no puede modificarse.", Severity.Warning);
+            return;
+        }
+
+        await OnValidSubmit.InvokeAsync();
     }
 
     private async Task LoadDataAsync()
@@ -64,7 +75,6 @@ public partial class ConflictoForm
             }
             else
             {
-                // Limpiar selección para registros nuevos
                 selectedConflicto = null;
                 selectedViaGestion = null;
             }
@@ -104,12 +114,16 @@ public partial class ConflictoForm
 
     private void ConflictoChanged(Diccionario? conflicto)
     {
+        if (ReadOnly) return;
+
         selectedConflicto = conflicto;
         Conflicto.TipoConflictoId = conflicto?.Id ?? 0;
     }
 
     private void ViaGestionChanged(Diccionario? viaGestion)
     {
+        if (ReadOnly) return;
+
         selectedViaGestion = viaGestion;
         Conflicto.ViaGestionId = viaGestion?.Id ?? 0;
     }

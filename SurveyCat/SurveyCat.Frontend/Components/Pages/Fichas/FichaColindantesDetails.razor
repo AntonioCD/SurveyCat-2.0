@@ -15,10 +15,19 @@ else
               FixedHeader="true"
               FixedFooter="true">
         <ToolBarContent>
-                <MudText Typo="Typo.h6" Class="mr-4">COLINDANTES (@ficha?.CodEncuesta)</MudText>
-            <MudButton Variant="Variant.Outlined" EndIcon="@Icons.Material.Filled.Add" Color="Color.Info" Class="toolbar-btn toolbar-btn-info mr-4" OnClick="@(() => RedirectToColindanteForm())">Crear</MudButton>
-                <MudSpacer />
-                <FilterComponent ApplyFilter="SetFilterValue" />
+            <MudText Typo="Typo.h6" Class="mr-4">COLINDANTES (@ficha?.CodEncuesta)</MudText>
+            @if (!EstaBloqueado)
+            {
+                <MudButton Variant="Variant.Outlined"
+                           EndIcon="@Icons.Material.Filled.Add"
+                           Color="Color.Info"
+                           Class="toolbar-btn toolbar-btn-info mr-4"
+                           OnClick="@(() => RedirectToColindanteForm())">
+                    Crear
+                </MudButton>
+            }
+            <MudSpacer />
+            <FilterComponent ApplyFilter="SetFilterValue" />
         </ToolBarContent>
         <HeaderContent>
             <MudTh Style="width: 20%;">Punto Cardinal</MudTh>
@@ -38,22 +47,36 @@ else
             </MudTd>
             <MudTd DataLabel="Acciones" Style="text-align: center; white-space: nowrap;">
                 <div class="d-flex justify-center align-center gap-1">
-                    <MudTooltip Text="Editar" Arrow="true">
-                        <MudIconButton Icon="@Icons.Material.Rounded.Edit"
-                                       Variant="Variant.Text"
-                                       Color="Color.Warning"
-                                       Size="Size.Small"
-                                       Class="accion-btn accion-btn-edit"
-                                       OnClick="@(() => RedirectToColindanteForm(context.Id, true))" />
-                    </MudTooltip>
-                    <MudTooltip Text="Borrar" Arrow="true">
-                        <MudIconButton Icon="@Icons.Material.Rounded.DeleteOutline"
-                                       Variant="Variant.Text"
-                                       Color="Color.Error"
-                                       Size="Size.Small"
-                                       Class="accion-btn accion-btn-delete"
-                                       OnClick="@(() => DeleteAsync(context))" />
-                    </MudTooltip>
+                    @if (EstaBloqueado)
+                    {
+                        <MudTooltip Text="Ver detalle" Arrow="true">
+                            <MudIconButton Icon="@Icons.Material.Rounded.Visibility"
+                                           Variant="Variant.Text"
+                                           Color="Color.Info"
+                                           Size="Size.Small"
+                                           Class="accion-btn"
+                                           OnClick="@(() => RedirectToColindanteForm(context.Id, true))" />
+                        </MudTooltip>
+                    }
+                    else
+                    {
+                        <MudTooltip Text="Editar" Arrow="true">
+                            <MudIconButton Icon="@Icons.Material.Rounded.Edit"
+                                           Variant="Variant.Text"
+                                           Color="Color.Warning"
+                                           Size="Size.Small"
+                                           Class="accion-btn accion-btn-edit"
+                                           OnClick="@(() => RedirectToColindanteForm(context.Id, true))" />
+                        </MudTooltip>
+                        <MudTooltip Text="Borrar" Arrow="true">
+                            <MudIconButton Icon="@Icons.Material.Rounded.DeleteOutline"
+                                           Variant="Variant.Text"
+                                           Color="Color.Error"
+                                           Size="Size.Small"
+                                           Class="accion-btn accion-btn-delete"
+                                           OnClick="@(() => DeleteAsync(context))" />
+                        </MudTooltip>
+                    }
                 </div>
             </MudTd>
         </RowTemplate>
@@ -68,4 +91,3 @@ else
         </PagerContent>
     </MudTable>
 }
-

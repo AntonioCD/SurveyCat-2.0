@@ -19,11 +19,9 @@ public partial class OcupanteForm
     private Diccionario? selectedTipoOcupante;
     private Diccionario? selectedParentesco;
 
-    // NUEVO: Constante y variable para el ID de "Familiar"
     private const string TIPO_FAMILIAR_NOMBRE = "Familiar";
     private long? _tipoFamiliarId;
 
-    // NUEVO: Propiedades de validación condicional
     private bool ParentescoEsRequerido =>
         selectedTipoOcupante?.Id == _tipoFamiliarId;
 
@@ -37,6 +35,7 @@ public partial class OcupanteForm
     [EditorRequired, Parameter] public Ocupante Ocupante { get; set; } = null!;
     [EditorRequired, Parameter] public EventCallback OnValidSubmit { get; set; }
     [EditorRequired, Parameter] public EventCallback ReturnAction { get; set; }
+    [Parameter] public bool ReadOnly { get; set; }
 
     protected override async Task OnParametersSetAsync()
     {
@@ -64,10 +63,20 @@ public partial class OcupanteForm
         }
         else
         {
-            // Limpiar para nuevos registros
             selectedTipoOcupante = null;
             selectedParentesco = null;
         }
+    }
+
+    private async Task HandleValidSubmitInternal()
+    {
+        if (ReadOnly)
+        {
+            Snackbar.Add("El ocupante se encuentra en un estado de solo lectura y no puede modificarse.", Severity.Warning);
+            return;
+        }
+
+        await OnValidSubmit.InvokeAsync();
     }
 
     private async Task LoadDiccionariosAsync()
@@ -88,7 +97,6 @@ public partial class OcupanteForm
             listaParentesco = diccionarios.Where(x => x.Catalogo == Catalogos.Parentesco).ToList();
             listaTipoOcupante = diccionarios.Where(x => x.Catalogo == Catalogos.TipoOcupante).ToList();
 
-            // NUEVO: Obtener el ID del tipo "Familiar"
             var familiar = listaTipoOcupante.FirstOrDefault(x => x.Nombre == TIPO_FAMILIAR_NOMBRE);
             if (familiar != null)
             {
@@ -97,13 +105,13 @@ public partial class OcupanteForm
         }
     }
 
-    // MODIFICADO: Limpiar Parentesco si no es Familiar
     private void TipoOcupanteChanged(Diccionario? tipoOcupante)
     {
+        if (ReadOnly) return;
+
         selectedTipoOcupante = tipoOcupante;
         Ocupante.TipoOcupanteId = tipoOcupante?.Id ?? 0;
 
-        // Si NO es Familiar, limpiar Parentesco
         if (!ParentescoEsRequerido)
         {
             selectedParentesco = null;
@@ -116,6 +124,8 @@ public partial class OcupanteForm
 
     private void ParentescoChanged(Diccionario? parentesco)
     {
+        if (ReadOnly) return;
+
         selectedParentesco = parentesco;
         Ocupante.ParentescoId = parentesco?.Id;
 
@@ -135,7 +145,6 @@ public partial class OcupanteForm
             .ToList();
     }
 
-    // MODIFICADO: Solo muestra parentescos si está habilitado
     private async Task<IEnumerable<Diccionario>> SearchParentesco(string searchText, CancellationToken token)
     {
         await Task.Delay(5);
@@ -157,6 +166,8 @@ public partial class OcupanteForm
 
     private async Task ShowModalPersonaSearchAsync()
     {
+        if (ReadOnly) return;
+
         var options = new DialogOptions
         {
             CloseOnEscapeKey = true,

@@ -3,6 +3,7 @@ using MudBlazor;
 using SurveyCat.Frontend.Components.Pages.Propietarios;
 using SurveyCat.Frontend.Components.Pages.Sectores;
 using SurveyCat.Frontend.Components.Shared;
+using SurveyCat.Frontend.Helpers;
 using SurveyCat.Frontend.Repositories;
 using SurveyCat.Shared.Entities;
 using System.Net;
@@ -22,6 +23,7 @@ public partial class FichaPropietariosDetails
     private string infoFormat = "{first_item}-{last_item} de {all_items}";
 
     [Parameter] public long FichaId { get; set; }
+    [Parameter] public bool ReadOnly { get; set; }
 
     [Inject] private IRepository Repository { get; set; } = null!;
     [Inject] private IDialogService DialogService { get; set; } = null!;
@@ -29,6 +31,8 @@ public partial class FichaPropietariosDetails
     [Inject] private NavigationManager NavigationManager { get; set; } = null!;
 
     [Parameter, SupplyParameterFromQuery] public string Filter { get; set; } = string.Empty;
+
+    private bool EstaBloqueado => ReadOnly || EstadoFichaHelper.EsSoloLectura(ficha?.Estado?.Nombre);
 
     protected override async Task OnInitializedAsync()
     {
@@ -47,7 +51,6 @@ public partial class FichaPropietariosDetails
         {
             if (responseHttp.HttpResponseMessage.StatusCode == HttpStatusCode.NotFound)
             {
-                // No navegamos, solo retornamos false
                 return false;
             }
 
@@ -68,6 +71,7 @@ public partial class FichaPropietariosDetails
             if (!ok)
             {
                 NoFicha();
+                loading = false;
                 return false;
             }
         }
@@ -82,6 +86,7 @@ public partial class FichaPropietariosDetails
         {
             var message = await responseHttp.GetErrorMessageAsync();
             Snackbar.Add(message!, Severity.Error);
+            loading = false;
             return false;
         }
         totalRecords = responseHttp.Response;
@@ -120,7 +125,6 @@ public partial class FichaPropietariosDetails
 
     private void StatesAction(Propietario propietario)
     {
-        // Redirigimos dentro del contexto de la ficha
         NavigationManager.NavigateTo($"/propietarios/details/{propietario.Id}");
     }
 
@@ -131,17 +135,23 @@ public partial class FichaPropietariosDetails
         await table.ReloadServerData();
     }
 
-    // Ya no navegamos fuera, solo notificamos
     private void ReturnAction()
     {
-        // No hacemos nada, estamos dentro de la ficha
     }
 
     private void RedirectToPropietarioForm(long id = 0, bool isEdit = false)
     {
+        if (!isEdit && EstaBloqueado)
+            return;
+
         if (isEdit)
         {
-            NavigationManager.NavigateTo($"/propietarios/edit/{id}/{FichaId}");
+            var url = $"/propietarios/edit/{id}/{FichaId}";
+            if (EstaBloqueado)
+            {
+                url += "?readOnly=true";
+            }
+            NavigationManager.NavigateTo(url);
         }
         else
         {
@@ -156,16 +166,17 @@ public partial class FichaPropietariosDetails
 
     private void NoFicha()
     {
-        // Mostramos un mensaje en lugar de navegar
         Snackbar.Add("No se encontró la ficha asociada.", Severity.Warning);
     }
 
     private async Task DeleteAsync(Propietario propietario)
     {
+        if (EstaBloqueado) return;
+
         var parameters = new DialogParameters
-            {
-                { "Message", $"¿Estás seguro de que quieres eliminar el Propietario {propietario.Persona?.NombreCompleto}?" }
-            };
+        {
+            { "Message", $"¿Estás seguro de que quieres eliminar el Propietario {propietario.Persona?.NombreCompleto}?" }
+        };
         var options = new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.ExtraSmall, CloseOnEscapeKey = true };
         var dialog = await DialogService.ShowAsync<ConfirmDialog>("Confirmación", parameters, options);
         var result = await dialog.Result;
@@ -184,8 +195,5 @@ public partial class FichaPropietariosDetails
         await LoadAsync();
         await table.ReloadServerData();
         Snackbar.Add("Propietario eliminado.", Severity.Success);
-
-        //// Notificar cambio
-        //await OnPropietarioChanged.InvokeAsync();
     }
 }

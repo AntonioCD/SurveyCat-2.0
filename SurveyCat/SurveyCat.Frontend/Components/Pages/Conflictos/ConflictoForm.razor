@@ -2,7 +2,7 @@
 @using SurveyCat.Shared.Entities
 @using System.ComponentModel.DataAnnotations
 
-<EditForm EditContext="editContext" OnValidSubmit="OnValidSubmit">
+<EditForm EditContext="editContext" OnValidSubmit="HandleValidSubmitInternal">
     <DataAnnotationsValidator />
 
     <MudGrid Spacing="3">
@@ -10,15 +10,17 @@
         <MudItem xs="12">
             <div class="d-flex align-center justify-space-between pb-2">
                 <div class="d-flex align-center gap-3">
-                    <MudAvatar Color="Color.Primary" Variant="Variant.Filled" Size="Size.Large">
-                        <MudIcon Icon="@Icons.Material.Filled.ReportProblem" Size="Size.Medium" />
+                    <MudAvatar Color="@(ReadOnly? Color.Info: Color.Primary)" Variant="Variant.Filled" Size="Size.Large">
+                        <MudIcon Icon="@(ReadOnly? Icons.Material.Filled.Visibility : Icons.Material.Filled.ReportProblem)" Size="Size.Medium" />
                     </MudAvatar>
                     <div class="d-flex flex-column">
                         <MudText Typo="Typo.h5" Color="Color.Primary" Class="fw-bold">
-                            <b>@(Conflicto?.Id != 0 ? "Editar Conflicto" : "Nuevo Conflicto")</b>
+                            <b>@(Conflicto?.Id != 0 ? (ReadOnly ? "Ver Conflicto" : "Editar Conflicto") : "Nuevo Conflicto")</b>
                         </MudText>
                         <MudText Typo="Typo.body2" Color="Color.Secondary">
-                            Complete los datos requeridos para registrar o editar la información del conflicto.
+                            @(ReadOnly
+                                                        ? "El conflicto pertenece a una ficha en estado de solo lectura."
+                                                        : "Complete los datos requeridos para registrar o editar la información del conflicto.")
                         </MudText>
                     </div>
                 </div>
@@ -50,8 +52,8 @@
                                              Variant="Variant.Outlined"
                                              Margin="Margin.Dense"
                                              ResetValueOnEmptyText="true"
-                                             Clearable="true"
-                                             Disabled="loading"
+                                             Clearable="@(!ReadOnly)"
+                                             Disabled="@(loading || ReadOnly)"
                                              ToStringFunc="@(e => e == null ? null : $"{e.Nombre}")">
                                 <ItemTemplate Context="itemContext">
                                     @itemContext.Nombre
@@ -69,8 +71,8 @@
                                              Variant="Variant.Outlined"
                                              Margin="Margin.Dense"
                                              ResetValueOnEmptyText="true"
-                                             Clearable="true"
-                                             Disabled="loading"
+                                             Clearable="@(!ReadOnly)"
+                                             Disabled="@(loading || ReadOnly)"
                                              ToStringFunc="@(e => e == null ? null : $"{e.Nombre}")">
                                 <ItemTemplate Context="itemContext">
                                     @itemContext.Nombre
@@ -83,6 +85,7 @@
                             <MudCheckBox Label="¿Es con el Estado?"
                                          @bind-Value="Conflicto.ConEstado"
                                          Color="Color.Primary"
+                                         Disabled="@ReadOnly"
                                          For="@(() => Conflicto.ConEstado)" />
                         </MudItem>
 
@@ -94,6 +97,7 @@
                                           Variant="Variant.Outlined"
                                           Margin="Margin.Dense"
                                           Lines="3"
+                                          Disabled="@ReadOnly"
                                           Placeholder="Describa brevemente la situación del conflicto..." />
                         </MudItem>
                     </MudGrid>
@@ -108,21 +112,20 @@
                        Class="toolbar-btn toolbar-btn"
                        OnClick="ReturnAction"
                        StartIcon="@Icons.Material.Filled.Cancel">
-                Cancelar
+                @(ReadOnly ? "Regresar" : "Cancelar")
             </MudButton>
 
-            <MudButton Variant="Variant.Filled"
-                       Color="Color.Primary"
-                       Class="toolbar-btn toolbar-btn-info"
-                       ButtonType="ButtonType.Submit"
-                       Disabled="loading"
-                       StartIcon="@Icons.Material.Filled.Save">
-                Guardar Conflicto
-            </MudButton>
+            @if (!ReadOnly)
+            {
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Primary"
+                           Class="toolbar-btn toolbar-btn-info"
+                           ButtonType="ButtonType.Submit"
+                           Disabled="loading"
+                           StartIcon="@Icons.Material.Filled.Save">
+                    Guardar Conflicto
+                </MudButton>
+            }
         </MudItem>
     </MudGrid>
 </EditForm>
-
-
-
-

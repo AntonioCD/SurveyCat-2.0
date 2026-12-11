@@ -26,6 +26,7 @@ public partial class PropietarioForm
     [EditorRequired, Parameter] public Propietario Propietario { get; set; } = null!;
     [EditorRequired, Parameter] public EventCallback OnValidSubmit { get; set; }
     [EditorRequired, Parameter] public EventCallback ReturnAction { get; set; }
+    [Parameter] public bool ReadOnly { get; set; }
 
     protected override async Task OnParametersSetAsync()
     {
@@ -53,10 +54,20 @@ public partial class PropietarioForm
         }
         else
         {
-            // Limpiar para nuevos registros
             selectedUnidadMedida = null;
             selectedDocumento = null;
         }
+    }
+
+    private async Task HandleValidSubmitInternal()
+    {
+        if (ReadOnly)
+        {
+            Snackbar.Add("El propietario se encuentra en un estado de solo lectura y no puede modificarse.", Severity.Warning);
+            return;
+        }
+
+        await OnValidSubmit.InvokeAsync();
     }
 
     private async Task LoadDiccionariosAsync()
@@ -81,6 +92,8 @@ public partial class PropietarioForm
 
     private void OnPresentaDocumentoChanged()
     {
+        if (ReadOnly) return;
+
         if (!Propietario.PresentaDocumento)
         {
             selectedDocumento = null;
@@ -102,12 +115,14 @@ public partial class PropietarioForm
 
     private void UnidadMedidaChanged(Diccionario? unidadMedida)
     {
+        if (ReadOnly) return;
         selectedUnidadMedida = unidadMedida;
         Propietario.UnidadMedidaId = unidadMedida?.Id;
     }
 
     private void DocumentoChanged(Diccionario? documento)
     {
+        if (ReadOnly) return;
         selectedDocumento = documento;
         Propietario.DocumentoId = documento?.Id;
     }
@@ -140,6 +155,8 @@ public partial class PropietarioForm
 
     private async Task ShowModalPersonaSearchAsync()
     {
+        if (ReadOnly) return;
+
         var options = new DialogOptions
         {
             CloseOnEscapeKey = true,
@@ -152,16 +169,12 @@ public partial class PropietarioForm
         var dialog = await DialogService.ShowAsync<PersonaSearch>("Buscar Persona", options);
         var result = await dialog.Result;
 
-        // Verificamos si el usuario seleccionó un registro en el modal
         if (!result.Canceled && result.Data is Persona personaSeleccionada)
         {
-            // 1. LLAMADO ASÍNCRONO: Esperamos a que la API traiga los detalles completos
             var personaResult = await GetPersonaDetails(personaSeleccionada.Id);
 
-            // 2. VALIDACIÓN: Evaluamos si devolvió a la persona o si falló (null)
             if (personaResult != null)
             {
-                // Asignamos el resultado a la variable que maneja tu formulario
                 persona = personaResult;
                 Propietario.PersonaId = persona.Id;
 

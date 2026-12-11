@@ -43,6 +43,6 @@ public partial class DocumentoAnexoCreate
 
     private void Return()
     {
-        NavigationManager.NavigateTo($"/fichas/edit/{FichaId}?tab=5");
+        NavigationManager.NavigateTo($"/fichas/edit/{FichaId}?tab=4");
     }
 }

@@ -1,3 +1,13 @@
 ﻿@page "/conflictos/edit/{Id:int}/{FichaId:int}"
 
-<ConflictoForm Conflicto="conflicto" OnValidSubmit="EditAsync" ReturnAction="Return" />
+@if (conflicto is null)
+{
+    <Loading />
+}
+else
+{
+    <ConflictoForm Conflicto="conflicto"
+                   ReadOnly="@esSoloLectura"
+                   OnValidSubmit="EditAsync"
+                   ReturnAction="Return" />
+}

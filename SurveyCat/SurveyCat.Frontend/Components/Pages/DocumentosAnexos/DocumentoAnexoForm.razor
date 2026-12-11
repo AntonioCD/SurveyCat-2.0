@@ -2,7 +2,7 @@
 @using SurveyCat.Shared.Entities
 @using System.ComponentModel.DataAnnotations
 
-<EditForm EditContext="editContext" OnValidSubmit="OnValidSubmit">
+<EditForm EditContext="editContext" OnValidSubmit="HandleValidSubmitInternal">
     <DataAnnotationsValidator />
     <ValidationSummary />
 
@@ -11,15 +11,17 @@
         <MudItem xs="12">
             <div class="d-flex align-center justify-space-between pa-2">
                 <div class="d-flex align-center gap-3">
-                    <MudAvatar Color="Color.Primary" Variant="Variant.Filled" Size="Size.Large">
-                        <MudIcon Icon="@Icons.Material.Filled.AttachFile" />
+                    <MudAvatar Color="@(ReadOnly? Color.Info: Color.Primary)" Variant="Variant.Filled" Size="Size.Large">
+                        <MudIcon Icon="@(ReadOnly? Icons.Material.Filled.Visibility : Icons.Material.Filled.AttachFile)" />
                     </MudAvatar>
                     <div class="d-flex flex-column">
                         <MudText Typo="Typo.h5" Color="Color.Primary">
-                            <b>@(DocumentoAnexo?.Id != 0 ? "Editar Documento Anexo" : "Nuevo Documento Anexo")</b>
+                            <b>@(DocumentoAnexo?.Id != 0 ? (ReadOnly ? "Ver Documento Anexo" : "Editar Documento Anexo") : "Nuevo Documento Anexo")</b>
                         </MudText>
                         <MudText Typo="Typo.caption" Color="Color.Secondary">
-                            Complete los datos del documento y gestione sus archivos adjuntos.
+                            @(ReadOnly
+                                                        ? "El documento anexo pertenece a una ficha en estado de solo lectura."
+                                                        : "Complete los datos del documento y gestione sus archivos adjuntos.")
                         </MudText>
                     </div>
                 </div>
@@ -61,8 +63,8 @@
                                              Variant="Variant.Outlined"
                                              Margin="Margin.Dense"
                                              ResetValueOnEmptyText="true"
-                                             Clearable="true"
-                                             Disabled="@(loading || documentoGuardado)"
+                                             Clearable="@(!ReadOnly && !documentoGuardado)"
+                                             Disabled="@(loading || documentoGuardado || ReadOnly)"
                                              Required="true"
                                              RequiredError="El tipo de documento es requerido."
                                              For="@(() => selectedDocumento)"
@@ -78,7 +80,7 @@
                                              @bind-Value="DocumentoAnexo.NumeroPaginas"
                                              Variant="Variant.Outlined"
                                              Margin="Margin.Dense"
-                                             Disabled="@(loading || documentoGuardado)"
+                                             Disabled="@(loading || documentoGuardado || ReadOnly)"
                                              Required="true"
                                              RequiredError="El número de páginas es requerido."
                                              For="@(() => DocumentoAnexo.NumeroPaginas)" />
@@ -90,12 +92,12 @@
                                           Variant="Variant.Outlined"
                                           Margin="Margin.Dense"
                                           ReadOnly="true"
-                                          Disabled="@(loading || documentoGuardado)" />
+                                          Disabled="@(loading || documentoGuardado || ReadOnly)" />
                         </MudItem>
                     </MudGrid>
                 </MudCardContent>
 
-                @if (!documentoGuardado)
+                @if (!documentoGuardado && !ReadOnly)
                 {
                     <MudCardActions Class="d-flex justify-end gap-2 pa-4">
                         <MudButton Variant="Variant.Filled"
@@ -130,12 +132,12 @@
                             <MudText Typo="Typo.caption" Color="Color.Secondary">Paso 2: Carga y administración de imágenes asociadas</MudText>
                         </CardHeaderContent>
                         <CardHeaderActions>
-                            @if (!mostrandoFormularioAdjunto)
+                            @if (!mostrandoFormularioAdjunto && !ReadOnly)
                             {
                                 <MudButton Variant="Variant.Filled"
                                            StartIcon="@Icons.Material.Filled.Add"
                                            Color="Color.Success"
-                                           Class="toolbar-btn toolbar-btn-success mt-2 mr-2" 
+                                           Class="toolbar-btn toolbar-btn-success mt-2 mr-2"
                                            Size="Size.Medium"
                                            OnClick="@(() => AbrirFormularioAdjunto())">
                                     Agregar Adjunto
@@ -145,7 +147,7 @@
                     </MudCardHeader>
 
                     <MudCardContent>
-                        @if (mostrandoFormularioAdjunto)
+                        @if (mostrandoFormularioAdjunto && !ReadOnly)
                         {
                             <MudCard Outlined="true" Class="mb-4 rounded-lg border-2" Style="border-color: var(--mud-palette-info);">
                                 <MudCardHeader Class="pb-2">
@@ -273,12 +275,15 @@
                                                                    OnClick="@(() => VerDocumentoAsync(adjuntoRow))" />
                                                 </MudTooltip>
 
-                                                <MudTooltip Text="Eliminar adjunto">
-                                                    <MudIconButton Icon="@Icons.Material.Filled.Delete"
-                                                                   Color="Color.Error"
-                                                                   Size="Size.Small"
-                                                                   OnClick="@(() => EliminarAdjuntoAsync(adjuntoRow))" />
-                                                </MudTooltip>
+                                                @if (!ReadOnly)
+                                                {
+                                                    <MudTooltip Text="Eliminar adjunto">
+                                                        <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                                                       Color="Color.Error"
+                                                                       Size="Size.Small"
+                                                                       OnClick="@(() => EliminarAdjuntoAsync(adjuntoRow))" />
+                                                    </MudTooltip>
+                                                }
                                             </MudCardActions>
                                         </MudCard>
                                     </MudItem>
@@ -288,9 +293,11 @@
                         else
                         {
                             <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Class="mt-2 rounded-lg" Icon="@Icons.Material.Filled.Info">
-                                No hay adjuntos registrados. Haga clic en <b>"Agregar Adjunto"</b> para comenzar a subir imágenes.
-                            </MudAlert>
-                        }
+                                @(ReadOnly
+                                                        ? "No hay adjuntos registrados para este documento."
+                                                        : "No hay adjuntos registrados. Haga clic en \"Agregar Adjunto\" para comenzar a subir imágenes.")
+                    </MudAlert>
+                                        }
                     </MudCardContent>
                 </MudCard>
             </MudItem>
@@ -303,6 +310,19 @@
                            StartIcon="@Icons.Material.Filled.ArrowBack"
                            OnClick="@(() => Finalizar())">
                     Volver al listado
+                </MudButton>
+            </MudItem>
+        }
+        else if (ReadOnly)
+        {
+            <MudItem xs="12" Class="d-flex justify-end gap-2 mb-4">
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Secondary"
+                           Class="toolbar-btn toolbar-btn"
+                           Size="Size.Large"
+                           StartIcon="@Icons.Material.Filled.ArrowBack"
+                           OnClick="@(() => Finalizar())">
+                    Regresar
                 </MudButton>
             </MudItem>
         }

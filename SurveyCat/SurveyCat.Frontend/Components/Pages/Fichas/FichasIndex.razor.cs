@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
-using SurveyCat.Frontend.Components.Pages.Fichas;
 using SurveyCat.Frontend.Components.Shared;
+using SurveyCat.Frontend.Helpers;
 using SurveyCat.Frontend.Repositories;
 using SurveyCat.Shared.Entities;
 using System.Net;
@@ -14,10 +14,9 @@ public partial class FichasIndex
     private MudTable<Ficha> table = new();
     private readonly int[] pageSizeOptions = { 10, 25, 50, int.MaxValue };
     private int totalRecords = 0;
-    private bool loading;
+    private bool loading = true;
     private const string baseUrl = "api/fichas";
     private string infoFormat = "{first_item}-{last_item} => {all_items}";
-    private bool _reloadPending = false;
 
     private List<Jornada>? jornadas;
     private Jornada? selectedJornada;
@@ -32,8 +31,11 @@ public partial class FichasIndex
     protected override async Task OnInitializedAsync()
     {
         await LoadJornadasAsync();
-        await LoadTotalRecordsAsync();
+        await LoadTotalRecordsAsync(showFullLoading: true);
     }
+
+    private static bool EsFichaSoloLectura(Ficha ficha)
+        => EstadoFichaHelper.EsSoloLectura(ficha.Estado?.Nombre);
 
     private async Task LoadJornadasAsync()
     {
@@ -70,27 +72,24 @@ public partial class FichasIndex
 
     private async Task JornadaFilterChangedAsync(Jornada? jornada)
     {
-        // 1. Asignar la jornada seleccionada o nula
         selectedJornada = jornada;
-
-        // 2. Dar tiempo a JavaScript / MudBlazor para que destruya de forma segura el Popover desplegado
         await Task.Delay(1);
+        await LoadTotalRecordsAsync(showFullLoading: false);
 
-        // 3. Cargar el total de registros
-        await LoadTotalRecordsAsync();
-
-        // 4. Recargar la tabla garantizando que no sea nula
         if (table != null)
         {
             await table.ReloadServerData();
         }
     }
 
-    private async Task LoadTotalRecordsAsync()
+    private async Task LoadTotalRecordsAsync(bool showFullLoading = false)
     {
-        loading = true;
-        var url = $"{baseUrl}/totalRecords?";
+        if (showFullLoading)
+        {
+            loading = true;
+        }
 
+        var url = $"{baseUrl}/totalRecords?";
         var queryParams = new List<string>();
 
         if (!string.IsNullOrWhiteSpace(Filter))
@@ -147,9 +146,10 @@ public partial class FichasIndex
             return new TableData<Ficha> { Items = [], TotalItems = 0 };
         }
 
+        Fichas = responseHttp.Response;
         return new TableData<Ficha>
         {
-            Items = responseHttp.Response,
+            Items = Fichas,
             TotalItems = totalRecords
         };
     }
@@ -171,18 +171,18 @@ public partial class FichasIndex
 
     private void ConflictosAction(Ficha ficha)
     {
-        NavigationManager.NavigateTo($"/fichas/edit/{ficha.Id}?tab=4");
+        NavigationManager.NavigateTo($"/fichas/edit/{ficha.Id}?tab=3");
     }
 
     private void DocumentosAnexosAction(Ficha ficha)
     {
-        NavigationManager.NavigateTo($"/fichas/edit/{ficha.Id}?tab=5");
+        NavigationManager.NavigateTo($"/fichas/edit/{ficha.Id}?tab=4");
     }
 
     private async Task SetFilterValue(string value)
     {
         Filter = value;
-        await LoadTotalRecordsAsync();
+        await LoadTotalRecordsAsync(showFullLoading: false);
 
         if (table != null)
         {
@@ -205,6 +205,9 @@ public partial class FichasIndex
 
     private async Task DeleteAsync(Ficha ficha)
     {
+        if (EsFichaSoloLectura(ficha))
+            return;
+
         var parameters = new DialogParameters
         {
             { "Message", $"Estas seguro de borrar la ficha: {ficha.CodEncuesta}" }
@@ -231,7 +234,7 @@ public partial class FichasIndex
             }
             return;
         }
-        await LoadTotalRecordsAsync();
+        await LoadTotalRecordsAsync(showFullLoading: false);
 
         if (table != null)
         {

@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
+using SurveyCat.Frontend.Components.Shared;
+using SurveyCat.Frontend.Helpers;
 using SurveyCat.Frontend.Repositories;
 using SurveyCat.Shared.Entities;
 
@@ -8,6 +10,7 @@ namespace SurveyCat.Frontend.Components.Pages.Colindantes;
 public partial class ColindanteEdit
 {
     private Colindante? colindante;
+    private bool esSoloLectura;
 
     [Inject] private NavigationManager NavigationManager { get; set; } = null!;
     [Inject] private IRepository Repository { get; set; } = null!;
@@ -15,11 +18,26 @@ public partial class ColindanteEdit
 
     [Parameter] public int Id { get; set; }
     [Parameter] public int FichaId { get; set; }
+    [SupplyParameterFromQuery(Name = "readOnly")] public bool ReadOnlyQuery { get; set; }
 
     protected override async Task OnInitializedAsync()
     {
-        var responseHttp = await Repository.GetAsync<Colindante>($"api/colindantes/{Id}");
+        var fichaTask = Repository.GetAsync<Ficha>($"api/fichas/{FichaId}");
+        var colindanteTask = Repository.GetAsync<Colindante>($"api/colindantes/{Id}");
 
+        await Task.WhenAll(fichaTask, colindanteTask);
+
+        var fichaResponse = fichaTask.Result;
+        if (!fichaResponse.Error && fichaResponse.Response != null)
+        {
+            esSoloLectura = ReadOnlyQuery || EstadoFichaHelper.EsSoloLectura(fichaResponse.Response.Estado?.Nombre);
+        }
+        else
+        {
+            esSoloLectura = ReadOnlyQuery;
+        }
+
+        var responseHttp = colindanteTask.Result;
         if (responseHttp.Error)
         {
             if (responseHttp.HttpResponseMessage.StatusCode == System.Net.HttpStatusCode.NotFound)
@@ -40,6 +58,12 @@ public partial class ColindanteEdit
 
     private async Task EditAsync()
     {
+        if (esSoloLectura)
+        {
+            Snackbar.Add("La ficha se encuentra en estado de solo lectura y no puede modificarse.", Severity.Warning);
+            return;
+        }
+
         colindante!.Ficha = null;
         colindante.Persona = null;
         colindante.PuntoCardinal = null;
@@ -55,7 +79,6 @@ public partial class ColindanteEdit
             return;
         }
 
-        // Volver a la ficha con la pestaña de Colindantes activa (tab=3)
         NavigationManager.NavigateTo($"/fichas/edit/{FichaId}?tab=3");
         Snackbar.Add("Colindante guardado exitosamente.", Severity.Success);
     }

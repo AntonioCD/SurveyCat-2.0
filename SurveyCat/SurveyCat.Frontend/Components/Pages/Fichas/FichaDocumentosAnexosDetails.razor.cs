@@ -3,6 +3,7 @@ using MudBlazor;
 using SurveyCat.Frontend.Components.Pages.Conflictos;
 using SurveyCat.Frontend.Components.Pages.DocumentosAnexos;
 using SurveyCat.Frontend.Components.Shared;
+using SurveyCat.Frontend.Helpers;
 using SurveyCat.Frontend.Repositories;
 using SurveyCat.Shared.Entities;
 using System.Net;
@@ -22,6 +23,7 @@ public partial class FichaDocumentosAnexosDetails
     private string infoFormat = "{first_item}-{last_item} de {all_items}";
 
     [Parameter] public long FichaId { get; set; }
+    [Parameter] public bool ReadOnly { get; set; }
 
     [Inject] private IRepository Repository { get; set; } = null!;
     [Inject] private IDialogService DialogService { get; set; } = null!;
@@ -29,6 +31,8 @@ public partial class FichaDocumentosAnexosDetails
     [Inject] private NavigationManager NavigationManager { get; set; } = null!;
 
     [Parameter, SupplyParameterFromQuery] public string Filter { get; set; } = string.Empty;
+
+    private bool EstaBloqueado => ReadOnly || EstadoFichaHelper.EsSoloLectura(ficha?.Estado?.Nombre);
 
     protected override async Task OnInitializedAsync()
     {
@@ -68,6 +72,7 @@ public partial class FichaDocumentosAnexosDetails
             if (!ok)
             {
                 NoFicha();
+                loading = false;
                 return false;
             }
         }
@@ -82,6 +87,7 @@ public partial class FichaDocumentosAnexosDetails
         {
             var message = await responseHttp.GetErrorMessageAsync();
             Snackbar.Add(message!, Severity.Error);
+            loading = false;
             return false;
         }
         totalRecords = responseHttp.Response;
@@ -120,9 +126,17 @@ public partial class FichaDocumentosAnexosDetails
 
     private void ShowModalAsync(long id = 0, bool isEdit = false)
     {
+        if (!isEdit && EstaBloqueado)
+            return;
+
         if (isEdit)
         {
-            NavigationManager.NavigateTo($"/documentosAnexos/edit/{id}/{FichaId}/{ficha!.CodEncuesta}");
+            var url = $"/documentosAnexos/edit/{id}/{FichaId}/{ficha!.CodEncuesta}";
+            if (EstaBloqueado)
+            {
+                url += "?readOnly=true";
+            }
+            NavigationManager.NavigateTo(url);
         }
         else
         {
@@ -132,9 +146,7 @@ public partial class FichaDocumentosAnexosDetails
 
     private void AdjuntosAction(DocumentoAnexo documentoAnexo)
     {
-        // Navegar dentro del contexto de la ficha
         NavigationManager.NavigateTo($"/fichas/edit/{FichaId}?tab=5");
-        // Abrir el diálogo de adjuntos - Podrías modificar esto para usar un diálogo en lugar de navegar
     }
 
     private async Task SetFilterValue(string value)
@@ -151,6 +163,8 @@ public partial class FichaDocumentosAnexosDetails
 
     private async Task DeleteAsync(DocumentoAnexo documentoAnexo)
     {
+        if (EstaBloqueado) return;
+
         var parameters = new DialogParameters
             {
                 { "Message", $"¿Estás seguro de que quieres eliminar el Documento Anexo {documentoAnexo.Documento?.Nombre}?" }

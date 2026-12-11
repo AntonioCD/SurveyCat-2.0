@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
 using SurveyCat.Frontend.Components.Shared;
+using SurveyCat.Frontend.Helpers;
 using SurveyCat.Frontend.Repositories;
 using SurveyCat.Shared.Entities;
 using System.Net;
@@ -20,6 +21,7 @@ public partial class FichaColindantesDetails
     private string infoFormat = "{first_item}-{last_item} de {all_items}";
 
     [Parameter] public long FichaId { get; set; }
+    [Parameter] public bool ReadOnly { get; set; }
 
     [Inject] private IRepository Repository { get; set; } = null!;
     [Inject] private IDialogService DialogService { get; set; } = null!;
@@ -27,6 +29,8 @@ public partial class FichaColindantesDetails
     [Inject] private NavigationManager NavigationManager { get; set; } = null!;
 
     [Parameter, SupplyParameterFromQuery] public string Filter { get; set; } = string.Empty;
+
+    private bool EstaBloqueado => ReadOnly || EstadoFichaHelper.EsSoloLectura(ficha?.Estado?.Nombre);
 
     protected override async Task OnInitializedAsync()
     {
@@ -66,6 +70,7 @@ public partial class FichaColindantesDetails
             if (!ok)
             {
                 NoFicha();
+                loading = false;
                 return false;
             }
         }
@@ -80,6 +85,7 @@ public partial class FichaColindantesDetails
         {
             var message = await responseHttp.GetErrorMessageAsync();
             Snackbar.Add(message!, Severity.Error);
+            loading = false;
             return false;
         }
         totalRecords = responseHttp.Response;
@@ -130,9 +136,17 @@ public partial class FichaColindantesDetails
 
     private void RedirectToColindanteForm(long id = 0, bool isEdit = false)
     {
+        if (!isEdit && EstaBloqueado)
+            return;
+
         if (isEdit)
         {
-            NavigationManager.NavigateTo($"/colindantes/edit/{id}/{FichaId}");
+            var url = $"/colindantes/edit/{id}/{FichaId}";
+            if (EstaBloqueado)
+            {
+                url += "?readOnly=true";
+            }
+            NavigationManager.NavigateTo(url);
         }
         else
         {
@@ -152,10 +166,12 @@ public partial class FichaColindantesDetails
 
     private async Task DeleteAsync(Colindante colindante)
     {
+        if (EstaBloqueado) return;
+
         var parameters = new DialogParameters
-            {
-                { "Message", $"¿Estás seguro de que quieres eliminar el Colindante {colindante.Persona?.NombreCompleto}?" }
-            };
+        {
+            { "Message", $"¿Estás seguro de que quieres eliminar el Colindante {colindante.Persona?.NombreCompleto}?" }
+        };
         var options = new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.ExtraSmall, CloseOnEscapeKey = true };
         var dialog = await DialogService.ShowAsync<ConfirmDialog>("Confirmación", parameters, options);
         var result = await dialog.Result;

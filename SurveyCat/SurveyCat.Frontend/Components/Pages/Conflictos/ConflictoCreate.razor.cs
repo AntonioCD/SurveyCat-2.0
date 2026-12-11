@@ -28,11 +28,11 @@ public partial class ConflictoCreate
 
         // Primero el Snackbar, luego navegar
         Snackbar.Add("Conflicto creado exitosamente.", Severity.Success);
-        NavigationManager.NavigateTo($"/fichas/edit/{FichaId}?tab=4");
+        NavigationManager.NavigateTo($"/fichas/edit/{FichaId}?tab=3");
     }
 
     private void Return()
     {
-        NavigationManager.NavigateTo($"/fichas/edit/{FichaId}?tab=4");
+        NavigationManager.NavigateTo($"/fichas/edit/{FichaId}?tab=3");
     }
 }

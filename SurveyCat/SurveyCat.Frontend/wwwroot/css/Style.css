@@ -945,3 +945,27 @@
 .home-go-btn:hover .home-go-arrow {
     transform: translateX(2px);
 }
+
+/* =========================================================
+   DROPDOWN DE JORNADA EN INDEX DE FICHAS - SURVEYCAT
+   ========================================================= */
+
+.fichas-header-bar {
+    padding: 4px 0 10px 0;
+}
+
+.jornada-filter-bar {
+    background-color: #f4f8fc;
+    border: 1px solid #dce8f5;
+    border-radius: 8px;
+    padding: 8px 14px;
+    margin-bottom: 10px;
+}
+
+    .jornada-filter-bar .mud-input-control {
+        margin-top: 0 !important;
+    }
+
+    .jornada-filter-bar .mud-input-outlined {
+        background-color: #ffffff;
+    }

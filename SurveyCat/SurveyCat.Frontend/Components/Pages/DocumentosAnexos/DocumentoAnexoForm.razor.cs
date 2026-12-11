@@ -20,14 +20,12 @@ public partial class DocumentoAnexoForm
 
     private Diccionario? selectedDocumento;
 
-    // Estados para el flujo unificado
     private bool documentoGuardado = false;
 
     private bool mostrandoFormularioAdjunto = false;
     private List<Adjunto> adjuntos = new();
     private Adjunto nuevoAdjunto = new();
 
-    // Selección de carpeta y archivo en 2 Pasos
     private string CarpetaSeleccionada = string.Empty;
     private List<IBrowserFile> archivosEnCarpeta = new();
     private IBrowserFile? selectedFile;
@@ -47,6 +45,7 @@ public partial class DocumentoAnexoForm
     [EditorRequired, Parameter] public DocumentoAnexo DocumentoAnexo { get; set; } = null!;
     [EditorRequired, Parameter] public EventCallback OnValidSubmit { get; set; }
     [EditorRequired, Parameter] public EventCallback ReturnAction { get; set; }
+    [Parameter] public bool ReadOnly { get; set; }
 
     protected override void OnParametersSet()
     {
@@ -64,6 +63,17 @@ public partial class DocumentoAnexoForm
         }
 
         _ = LoadDataAsync();
+    }
+
+    private async Task HandleValidSubmitInternal()
+    {
+        if (ReadOnly)
+        {
+            Snackbar.Add("El documento anexo se encuentra en un estado de solo lectura y no puede modificarse.", Severity.Warning);
+            return;
+        }
+
+        await OnValidSubmit.InvokeAsync();
     }
 
     private async Task LoadDataAsync()
@@ -133,6 +143,8 @@ public partial class DocumentoAnexoForm
 
     private void DocumentoChanged(Diccionario documento)
     {
+        if (ReadOnly) return;
+
         selectedDocumento = documento;
         DocumentoAnexo.DocumentoId = documento?.Id ?? 0;
     }
@@ -148,10 +160,10 @@ public partial class DocumentoAnexoForm
             .ToList();
     }
 
-    // ================= SECCIÓN 2: ADJUNTOS (FLUJO DE 2 PASOS) =================
-
     private void AbrirFormularioAdjunto()
     {
+        if (ReadOnly) return;
+
         nuevoAdjunto = new Adjunto
         {
             DocumentoAnexoId = DocumentoAnexo.Id,
@@ -170,11 +182,14 @@ public partial class DocumentoAnexoForm
 
     private async Task AbrirSeleccionCarpeta()
     {
+        if (ReadOnly) return;
         await JSRuntime.InvokeVoidAsync("openFolderPicker", "fileFolderInput");
     }
 
     private async Task UploadFolderAsync(InputFileChangeEventArgs e)
     {
+        if (ReadOnly) return;
+
         try
         {
             var files = e.GetMultipleFiles(maximumFileCount: 500).ToList();
@@ -184,7 +199,6 @@ public partial class DocumentoAnexoForm
             var pathParts = relativePath.Split(new[] { '/', '\\' }, StringSplitOptions.RemoveEmptyEntries);
             var nombreCarpeta = pathParts.Length > 0 ? pathParts[0] : string.Empty;
 
-            // VALIDACIÓN: Verificar si el nombre de la carpeta coincide con el código de la encuesta
             if (!string.IsNullOrEmpty(CodEncuesta) && !nombreCarpeta.Equals(CodEncuesta, StringComparison.OrdinalIgnoreCase))
             {
                 Snackbar.Configuration.PositionClass = Defaults.Classes.Position.BottomRight;
@@ -197,7 +211,6 @@ public partial class DocumentoAnexoForm
             CarpetaSeleccionada = nombreCarpeta;
             archivosEnCarpeta = files;
 
-            // Preselecciona el primer archivo encontrado
             var primerArchivo = archivosEnCarpeta.FirstOrDefault();
             if (primerArchivo != null)
             {
@@ -214,6 +227,8 @@ public partial class DocumentoAnexoForm
 
     private void OnFileSelectedFromFolder(IBrowserFile file)
     {
+        if (ReadOnly) return;
+
         selectedFile = file;
         if (selectedFile != null)
         {
@@ -257,6 +272,12 @@ public partial class DocumentoAnexoForm
 
     private async Task GuardarAdjuntoAsync()
     {
+        if (ReadOnly)
+        {
+            Snackbar.Add("La ficha se encuentra en estado de solo lectura y no permite cargar adjuntos.", Severity.Warning);
+            return;
+        }
+
         if (selectedFile == null)
         {
             Snackbar.Add("Debe seleccionar un archivo de la carpeta.", Severity.Warning);
@@ -318,6 +339,8 @@ public partial class DocumentoAnexoForm
 
     private async Task EliminarAdjuntoAsync(Adjunto adjunto)
     {
+        if (ReadOnly) return;
+
         var parameters = new DialogParameters
         {
             { "Message", $"¿Estás seguro de que quieres eliminar el adjunto {adjunto.NombreArchivo}?" }
@@ -341,8 +364,8 @@ public partial class DocumentoAnexoForm
         StateHasChanged();
     }
 
-    private void Finalizar()
+    private async Task Finalizar()
     {
-        ReturnAction.InvokeAsync();
+        await ReturnAction.InvokeAsync();
     }
 }

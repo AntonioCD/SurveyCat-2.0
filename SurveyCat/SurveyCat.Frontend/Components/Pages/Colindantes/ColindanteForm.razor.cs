@@ -28,6 +28,7 @@ public partial class ColindanteForm
     [EditorRequired, Parameter] public Colindante Colindante { get; set; } = null!;
     [EditorRequired, Parameter] public EventCallback OnValidSubmit { get; set; }
     [EditorRequired, Parameter] public EventCallback ReturnAction { get; set; }
+    [Parameter] public bool ReadOnly { get; set; }
 
     protected override async Task OnParametersSetAsync()
     {
@@ -56,11 +57,21 @@ public partial class ColindanteForm
         }
         else
         {
-            // Limpiar para nuevos registros
             selectedPuntoCardinal = null;
             selectedConflicto = null;
             selectedViaGestion = null;
         }
+    }
+
+    private async Task HandleValidSubmitInternal()
+    {
+        if (ReadOnly)
+        {
+            Snackbar.Add("El colindante se encuentra en un estado de solo lectura y no puede modificarse.", Severity.Warning);
+            return;
+        }
+
+        await OnValidSubmit.InvokeAsync();
     }
 
     private async Task LoadDiccionariosAsync()
@@ -86,6 +97,8 @@ public partial class ColindanteForm
 
     private void PresentaConflictoChanged(bool value)
     {
+        if (ReadOnly) return;
+
         Colindante.PresentaConflicto = value;
         if (!value)
         {
@@ -98,18 +111,24 @@ public partial class ColindanteForm
 
     private void PuntoCardinalChanged(Diccionario? puntoCardinal)
     {
+        if (ReadOnly) return;
+
         selectedPuntoCardinal = puntoCardinal;
         Colindante.PuntoCardinalId = puntoCardinal?.Id ?? 0;
     }
 
     private void ConflictoChanged(Diccionario? conflicto)
     {
+        if (ReadOnly) return;
+
         selectedConflicto = conflicto;
         Colindante.ConflictoId = conflicto?.Id;
     }
 
     private void ViaGestionChanged(Diccionario? viaGestion)
     {
+        if (ReadOnly) return;
+
         selectedViaGestion = viaGestion;
         Colindante.ViaGestionId = viaGestion?.Id;
     }
@@ -155,6 +174,8 @@ public partial class ColindanteForm
 
     private async Task ShowModalPersonaSearchAsync()
     {
+        if (ReadOnly) return;
+
         var options = new DialogOptions
         {
             CloseOnEscapeKey = true,

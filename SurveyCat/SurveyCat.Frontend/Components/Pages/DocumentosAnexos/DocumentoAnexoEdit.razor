@@ -6,5 +6,9 @@
 }
 else
 {
-    <DocumentoAnexoForm CodEncuesta="@CodEncuesta" DocumentoAnexo="documentoAnexo" OnValidSubmit="EditAsync" ReturnAction="Return" />
+    <DocumentoAnexoForm CodEncuesta="@CodEncuesta"
+                        DocumentoAnexo="documentoAnexo"
+                        ReadOnly="@esSoloLectura"
+                        OnValidSubmit="EditAsync"
+                        ReturnAction="Return" />
 }

@@ -2,64 +2,83 @@
 <link rel="stylesheet" href="css/FichaForm.css" />
 @using SurveyCat.Shared.Entities
 
-@if (loading)
+@if (loading && Fichas is null)
 {
     <Loading />
 }
 else
 {
-    <MudTable Items="@Fichas"
-              @ref="table"
+    <!-- 1. ENCABEZADO: TÍTULO, NUEVO Y BÚSQUEDA -->
+    <div class="fichas-header-bar d-flex flex-wrap align-center gap-3">
+        <div class="d-flex align-center">
+            <MudText Typo="Typo.h6" Class="me-3">FICHAS</MudText>
+
+            <MudButton Variant="Variant.Outlined"
+                       StartIcon="@Icons.Material.Filled.Add"
+                       Color="Color.Info"
+                       Class="toolbar-btn toolbar-btn-info"
+                       OnClick="@(() => RedirectToFichaForm())">
+                Nuevo
+            </MudButton>
+        </div>
+
+        <div class="ms-auto d-flex justify-end" style="max-width: 450px;">
+            <FilterComponent @bind-FilterValue="Filter" ApplyFilter="SetFilterValue" />
+        </div>
+    </div>
+
+    <!-- 2. BARRA DE FILTRO POR JORNADA DEBAJO DE NUEVO Y BÚSQUEDA -->
+    <div class="jornada-filter-bar d-flex flex-wrap align-center gap-3">
+        <div class="d-flex align-center gap-2">
+            <MudIcon Icon="@Icons.Material.Rounded.FilterAlt" Color="Color.Primary" Size="Size.Small" />
+            <MudText Typo="Typo.subtitle2" Color="Color.Primary" Class="fw-semibold">
+                Filtrar por Jornada:
+            </MudText>
+        </div>
+
+        <div style="min-width: 340px; max-width: 520px; flex: 1 1 340px;">
+            <MudAutocomplete T="Jornada"
+                             Placeholder="Todas las jornadas"
+                             SearchFunc="SearchJornada"
+                             Value="selectedJornada"
+                             ValueChanged="JornadaFilterChangedAsync"
+                             Variant="Variant.Outlined"
+                             Margin="Margin.Dense"
+                             Clearable="true"
+                             ResetValueOnEmptyText="false"
+                             ToStringFunc="@FormatJornada" />
+        </div>
+
+        @if (selectedJornada != null)
+        {
+            <MudChip T="string"
+                     Color="Color.Info"
+                     Variant="Variant.Outlined"
+                     Size="Size.Small"
+                     OnClose="@(() => JornadaFilterChangedAsync(null))">
+                Activa: @FormatJornada(selectedJornada)
+            </MudChip>
+        }
+    </div>
+
+    <!-- 3. LISTADO DE FICHAS -->
+    <MudTable @ref="table"
               ServerData="LoadListAsync"
               Dense="true"
               Hover="true"
               Striped="true"
               FixedHeader="true"
               FixedFooter="true">
-        <ToolBarContent>
-            <!-- LADO IZQUIERDO -->
-            <MudText Typo="Typo.h6" Class="me-3">FICHAS</MudText>
-
-            <MudButton Variant="Variant.Outlined"
-                       StartIcon="@Icons.Material.Filled.Add"
-                       Color="Color.Info"
-                       Class="toolbar-btn toolbar-btn-info me-3"          
-                       OnClick="@(() => RedirectToFichaForm())">
-                Nuevo
-            </MudButton>
-
-            <div style="width: 250px;">
-                <MudAutocomplete T="Jornada"
-                                 Label="Jornada"
-                                 Placeholder="Todas las jornadas"
-                                 SearchFunc="SearchJornada"
-                                 Value="selectedJornada"
-                                 ValueChanged="JornadaFilterChangedAsync"
-                                 Variant="Variant.Outlined"
-                                 Margin="Margin.Dense"
-                                 Clearable="true"
-                                 ResetValueOnEmptyText="false"
-                                 ToStringFunc="@FormatJornada"
-                                 Class="mt-0" />
-            </div>
-
-            <!-- LADO DERECHO: ms-auto empuja el FilterComponent totalmente a la derecha -->
-            <div class="ms-auto" style="max-width: 450px;">
-                <FilterComponent @bind-FilterValue="Filter" ApplyFilter="SetFilterValue" />
-            </div>
-        </ToolBarContent>
-
         <HeaderContent>
-            <MudTh Style="width: 10.8%;">Jornada</MudTh>
-            <MudTh Style="width: 10.8%;">Municipio</MudTh>
-            <MudTh Style="width: 10.8%;">Sector</MudTh>
-            <MudTh Style="width: 10.8%;">CodEnc</MudTh>
-            <MudTh Style="width: 10.8%;">Estado</MudTh>
-            <MudTh Style="width: 9%;"># Propietarios</MudTh>
-            <MudTh Style="width: 9%;"># Ocupantes</MudTh>
-            <MudTh Style="width: 9%;"># Colindantes</MudTh>
-            <MudTh Style="width: 9%;"># Conflictos</MudTh>
-            <MudTh Style="width: 9%;"># Doc. Anexos</MudTh>
+            <MudTh Style="width: 11%;">Jornada</MudTh>
+            <MudTh Style="width: 11%;">Municipio</MudTh>
+            <MudTh Style="width: 11%;">Sector</MudTh>
+            <MudTh Style="width: 11%;">CodEnc</MudTh>
+            <MudTh Style="width: 11%;">Estado</MudTh>
+            <MudTh Style="width: 11%;"># Propietarios</MudTh>
+            <MudTh Style="width: 11%;"># Ocupantes</MudTh>
+            <MudTh Style="width: 11%;"># Conflictos</MudTh>
+            <MudTh Style="width: 11%;"># Doc. Anexos</MudTh>
             <MudTh Style="width: 1%; white-space: nowrap; text-align: center;">Acciones</MudTh>
         </HeaderContent>
 
@@ -77,10 +96,6 @@ else
             @RenderContador(context.OcupantesNumber, "Ocupantes",
                         EventCallback.Factory.Create(this, () => OcupantesAction(context)))
         </MudTd>
-        <MudTd DataLabel="Colindantes">
-            @RenderContador(context.ColindantesNumber, "Colindantes",
-                        EventCallback.Factory.Create(this, () => ColindantesAction(context)))
-        </MudTd>
         <MudTd DataLabel="Conflictos">
             @RenderContador(context.ConflictosNumber, "Conflictos",
                         EventCallback.Factory.Create(this, () => ConflictosAction(context)))
@@ -91,35 +106,49 @@ else
         </MudTd>
         <MudTd DataLabel="Acciones" Style="text-align: center; white-space: nowrap;">
             <div class="d-flex justify-center align-center gap-1">
-                <MudTooltip Text="Editar" Arrow="true">
-                    <MudIconButton Icon="@Icons.Material.Rounded.Edit"
-                                   Variant="Variant.Text"
-                                   Color="Color.Warning"
-                                   Size="Size.Small"
-                                   Class="accion-btn accion-btn-edit"
-                                   OnClick="@(() => RedirectToFichaForm(context.Id, true))" />
-                </MudTooltip>
-                <MudTooltip Text="Borrar" Arrow="true">
-                    <MudIconButton Icon="@Icons.Material.Rounded.DeleteOutline"
-                                   Variant="Variant.Text"
-                                   Color="Color.Error"
-                                   Size="Size.Small"
-                                   Class="accion-btn accion-btn-delete"
-                                   OnClick="@(() => DeleteAsync(context))" />
-                </MudTooltip>
-            </div>
-        </MudTd>
-    </RowTemplate>
-    <NoRecordsContent>
-        <MudText>No hay registros</MudText>
-    </NoRecordsContent>
-    <PagerContent>
-        <MudTablePager RowsPerPageString="Número de registros"
-                       PageSizeOptions="pageSizeOptions"
-                       AllItemsText="Todo"
-                       InfoFormat="@infoFormat" />
-    </PagerContent>
-</MudTable>
+                @if (EsFichaSoloLectura(context))
+                    {
+                        <MudTooltip Text="Ver detalle" Arrow="true">
+                            <MudIconButton Icon="@Icons.Material.Rounded.Visibility"
+                                           Variant="Variant.Text"
+                                           Color="Color.Info"
+                                           Size="Size.Small"
+                                           Class="accion-btn"
+                                           OnClick="@(() => RedirectToFichaForm(context.Id, true))" />
+                        </MudTooltip>
+                    }
+                    else
+                    {
+                        <MudTooltip Text="Editar" Arrow="true">
+                            <MudIconButton Icon="@Icons.Material.Rounded.Edit"
+                                           Variant="Variant.Text"
+                                           Color="Color.Warning"
+                                           Size="Size.Small"
+                                           Class="accion-btn accion-btn-edit"
+                                           OnClick="@(() => RedirectToFichaForm(context.Id, true))" />
+                        </MudTooltip>
+                        <MudTooltip Text="Borrar" Arrow="true">
+                            <MudIconButton Icon="@Icons.Material.Rounded.DeleteOutline"
+                                           Variant="Variant.Text"
+                                           Color="Color.Error"
+                                           Size="Size.Small"
+                                           Class="accion-btn accion-btn-delete"
+                                           OnClick="@(() => DeleteAsync(context))" />
+                        </MudTooltip>
+                    }
+                </div>
+            </MudTd>
+        </RowTemplate>
+        <NoRecordsContent>
+            <MudText>No hay registros</MudText>
+        </NoRecordsContent>
+        <PagerContent>
+            <MudTablePager RowsPerPageString="Número de registros"
+                           PageSizeOptions="pageSizeOptions"
+                           AllItemsText="Todo"
+                           InfoFormat="@infoFormat" />
+        </PagerContent>
+    </MudTable>
 }
 
 @code {

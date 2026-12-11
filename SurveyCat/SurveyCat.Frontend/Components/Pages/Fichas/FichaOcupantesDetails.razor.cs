@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
 using SurveyCat.Frontend.Components.Shared;
+using SurveyCat.Frontend.Helpers;
 using SurveyCat.Frontend.Repositories;
 using SurveyCat.Shared.Entities;
 using System.Net;
@@ -16,6 +17,7 @@ public partial class FichaOcupantesDetails
     private const string baseUrl = "api/ocupantes";
 
     [Parameter] public long FichaId { get; set; }
+    [Parameter] public bool ReadOnly { get; set; }
 
     [Inject] private IRepository Repository { get; set; } = null!;
     [Inject] private IDialogService DialogService { get; set; } = null!;
@@ -23,6 +25,8 @@ public partial class FichaOcupantesDetails
     [Inject] private NavigationManager NavigationManager { get; set; } = null!;
 
     [Parameter, SupplyParameterFromQuery] public string Filter { get; set; } = string.Empty;
+
+    private bool EstaBloqueado => ReadOnly || EstadoFichaHelper.EsSoloLectura(ficha?.Estado?.Nombre);
 
     protected override async Task OnInitializedAsync()
     {
@@ -32,11 +36,10 @@ public partial class FichaOcupantesDetails
     private async Task LoadAsync()
     {
         loading = true;
-        StateHasChanged(); // Mostrar loading inmediatamente
+        StateHasChanged();
 
         try
         {
-            // 1. Cargamos la Ficha si no existe
             if (ficha is null)
             {
                 var ok = await LoadFichaAsync();
@@ -47,7 +50,6 @@ public partial class FichaOcupantesDetails
                 }
             }
 
-            // 2. Traemos la lista completa del backend
             var urlList = $"{baseUrl}/paginated?id={FichaId}&page=1&recordsnumber=100";
             if (!string.IsNullOrWhiteSpace(Filter))
             {
@@ -71,7 +73,7 @@ public partial class FichaOcupantesDetails
         finally
         {
             loading = false;
-            StateHasChanged(); // Forzar re-renderizado al terminar
+            StateHasChanged();
         }
     }
 
@@ -96,6 +98,7 @@ public partial class FichaOcupantesDetails
 
     private async Task OnItemDropped(MudItemDropInfo<Ocupante> dropInfo)
     {
+        if (EstaBloqueado) return;
         if (dropInfo.Item == null || string.IsNullOrEmpty(dropInfo.DropzoneIdentifier)) return;
         if (!int.TryParse(dropInfo.DropzoneIdentifier, out int itemDestino)) return;
 
@@ -147,9 +150,17 @@ public partial class FichaOcupantesDetails
 
     private void RedirectToOcupanteForm(long id = 0, bool isEdit = false)
     {
+        if (!isEdit && EstaBloqueado)
+            return;
+
         if (isEdit)
         {
-            NavigationManager.NavigateTo($"/ocupantes/edit/{id}/{FichaId}");
+            var url = $"/ocupantes/edit/{id}/{FichaId}";
+            if (EstaBloqueado)
+            {
+                url += "?readOnly=true";
+            }
+            NavigationManager.NavigateTo(url);
         }
         else
         {
@@ -164,6 +175,8 @@ public partial class FichaOcupantesDetails
 
     private async Task DeleteAsync(Ocupante ocupante)
     {
+        if (EstaBloqueado) return;
+
         var parameters = new DialogParameters
         {
             { "Message", $"¿Estás seguro de que quieres eliminar a {ocupante.Persona?.NombreCompleto}?" }
@@ -187,7 +200,6 @@ public partial class FichaOcupantesDetails
 
         Snackbar.Add("Ocupante eliminado correctamente.", Severity.Success);
 
-        // Recargar la lista después de mostrar el mensaje
         await LoadAsync();
     }
 

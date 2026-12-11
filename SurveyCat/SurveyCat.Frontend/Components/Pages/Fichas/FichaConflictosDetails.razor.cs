@@ -4,6 +4,7 @@ using SurveyCat.Frontend.Components.Pages.Conflictos;
 using SurveyCat.Frontend.Components.Pages.PersonalEncuestas;
 using SurveyCat.Frontend.Components.Pages.Sectores;
 using SurveyCat.Frontend.Components.Shared;
+using SurveyCat.Frontend.Helpers;
 using SurveyCat.Frontend.Repositories;
 using SurveyCat.Shared.Entities;
 using System.Net;
@@ -23,6 +24,7 @@ public partial class FichaConflictosDetails
     private string infoFormat = "{first_item}-{last_item} de {all_items}";
 
     [Parameter] public long FichaId { get; set; }
+    [Parameter] public bool ReadOnly { get; set; }
 
     [Inject] private IRepository Repository { get; set; } = null!;
     [Inject] private IDialogService DialogService { get; set; } = null!;
@@ -30,6 +32,8 @@ public partial class FichaConflictosDetails
     [Inject] private NavigationManager NavigationManager { get; set; } = null!;
 
     [Parameter, SupplyParameterFromQuery] public string Filter { get; set; } = string.Empty;
+
+    private bool EstaBloqueado => ReadOnly || EstadoFichaHelper.EsSoloLectura(ficha?.Estado?.Nombre);
 
     protected override async Task OnInitializedAsync()
     {
@@ -69,6 +73,7 @@ public partial class FichaConflictosDetails
             if (!ok)
             {
                 NoFicha();
+                loading = false;
                 return false;
             }
         }
@@ -83,6 +88,7 @@ public partial class FichaConflictosDetails
         {
             var message = await responseHttp.GetErrorMessageAsync();
             Snackbar.Add(message!, Severity.Error);
+            loading = false;
             return false;
         }
         totalRecords = responseHttp.Response;
@@ -133,88 +139,23 @@ public partial class FichaConflictosDetails
 
     private void RedirectToConflictoForm(long id = 0, bool isEdit = false)
     {
+        if (!isEdit && EstaBloqueado)
+            return;
+
         if (isEdit)
         {
-            NavigationManager.NavigateTo($"/conflictos/edit/{id}/{FichaId}");
+            var url = $"/conflictos/edit/{id}/{FichaId}";
+            if (EstaBloqueado)
+            {
+                url += "?readOnly=true";
+            }
+            NavigationManager.NavigateTo(url);
         }
         else
         {
             NavigationManager.NavigateTo($"/conflictos/create/{FichaId}");
         }
     }
-
-    // El método ShowModalAsync permanece igual, pero los diálogos ahora cerrarán y volverán a la ficha
-    //private async Task ShowModalAsync(long id = 0, bool isEdit = false)
-    //{
-    //    var options = new DialogOptions
-    //    {
-    //        CloseOnEscapeKey = true,
-    //        CloseButton = true,
-    //        NoHeader = true,
-    //        MaxWidth = MaxWidth.Medium,
-    //        FullWidth = true
-    //    };
-
-    //    IDialogReference? dialog;
-    //    if (isEdit)
-    //    {
-    //        var parameters = new DialogParameters
-    //    {
-    //        { "Id", id },
-    //        { "FichaId", FichaId },
-    //        { "IsEmbedded", true } // Nuevo parámetro para saber que viene de la ficha
-    //    };
-    //        dialog = await DialogService.ShowAsync<ConflictoEdit>("Editar Conflicto", parameters, options);
-    //    }
-    //    else
-    //    {
-    //        var parameters = new DialogParameters
-    //    {
-    //        { "FichaId", FichaId },
-    //        { "IsEmbedded", true } // Nuevo parámetro para saber que viene de la ficha
-    //    };
-    //        dialog = await DialogService.ShowAsync<ConflictoCreate>("Nuevo Conflicto", parameters, options);
-    //    }
-
-    //    var result = await dialog.Result;
-    //    // Siempre recargar la tabla cuando se cierra el diálogo
-    //    await LoadTotalRecordsAsync();
-    //    await table.ReloadServerData();
-    //}
-
-    //private async Task ShowModalAsync(long id = 0, bool isEdit = false)
-    //{
-    //    var options = new DialogOptions
-    //    {
-    //        CloseOnEscapeKey = true,
-    //        CloseButton = true,
-    //        NoHeader = true,
-    //    };
-    //    IDialogReference? dialog;
-    //    if (isEdit)
-    //    {
-    //        var parameters = new DialogParameters
-    //        {
-    //            { "Id", id },
-    //            { "FichaId", FichaId }
-    //        }; dialog = await DialogService.ShowAsync<ConflictoEdit>("Editar Conflicto", parameters, options);
-    //    }
-    //    else
-    //    {
-    //        var parameters = new DialogParameters
-    //            {
-    //                { "FichaId", FichaId }
-    //            };
-    //        dialog = await DialogService.ShowAsync<ConflictoCreate>("Nuevo Conflicto", parameters, options);
-    //    }
-
-    //    var result = await dialog.Result;
-    //    if (result!.Canceled!)
-    //    {
-    //        await LoadTotalRecordsAsync();
-    //        await table.ReloadServerData();
-    //    }
-    //}
 
     private void CaseriosAction(Conflicto conflicto)
     {
@@ -228,10 +169,12 @@ public partial class FichaConflictosDetails
 
     private async Task DeleteAsync(Conflicto conflicto)
     {
+        if (EstaBloqueado) return;
+
         var parameters = new DialogParameters
-            {
-                { "Message", $"¿Estás seguro de que quieres eliminar el Conflicto {conflicto.TipoConflicto?.Nombre}?" }
-            };
+        {
+            { "Message", $"¿Estás seguro de que quieres eliminar el Conflicto {conflicto.TipoConflicto?.Nombre}?" }
+        };
         var options = new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.ExtraSmall, CloseOnEscapeKey = true };
         var dialog = await DialogService.ShowAsync<ConfirmDialog>("Confirmación", parameters, options);
         var result = await dialog.Result;

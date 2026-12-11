@@ -35,15 +35,17 @@
                                    OnClick="ReturnAction"
                                    Title="Regresar"
                                    Size="Size.Large" />
-                    <MudAvatar Color="Color.Primary" Variant="Variant.Filled" Size="Size.Large">
-                        <MudIcon Icon="@Icons.Material.Filled.CreateNewFolder" Size="Size.Medium" />
+                    <MudAvatar Color="@(EsFichaSoloLectura? Color.Info: Color.Primary)" Variant="Variant.Filled" Size="Size.Large">
+                        <MudIcon Icon="@(EsFichaSoloLectura? Icons.Material.Filled.Visibility : Icons.Material.Filled.CreateNewFolder)" Size="Size.Medium" />
                     </MudAvatar>
                     <div class="d-flex flex-column">
                         <MudText Typo="Typo.h5" Color="Color.Primary" Class="fw-bold">
-                            <b>@(Ficha?.Id != 0 ? "Editar Ficha" : "Nueva Ficha")</b>
+                            <b>@(Ficha?.Id != 0 ? (EsFichaSoloLectura ? "Ver Ficha" : "Editar Ficha") : "Nueva Ficha")</b>
                         </MudText>
                         <MudText Typo="Typo.body2" Color="Color.Secondary">
-                            Complete los datos requeridos para registrar o editar una encuesta catastral.
+                            @(EsFichaSoloLectura
+                                ? "La ficha se encuentra en estado de solo lectura."
+                                : "Complete los datos requeridos para registrar o editar una encuesta catastral.")
                         </MudText>
                     </div>
                 </div>
@@ -77,7 +79,7 @@
                         </div>
 
                         <!-- BOTÓN DE ACCIÓN -->
-                        @if (!EsEstadoDigitado())
+                        @if (!EsFichaSoloLectura)
                         {
                             <MudButton Variant="Variant.Filled"
                                        Color="Color.Info"
@@ -101,7 +103,7 @@
                                              ValueChanged="EncuestaAutorizadaChanged"
                                              Variant="Variant.Outlined"
                                              Margin="Margin.Dense"
-                                             Disabled="loading || Ficha.Id != 0"
+                                             Disabled="@(loading || Ficha.Id != 0 || EsFichaSoloLectura)"
                                              Required="true"
                                              RequiredError="Debe seleccionar un código de encuesta autorizada."
                                              For="@(() => selectedEncuestaAutorizada)"
@@ -177,7 +179,8 @@
                                                                Margin="Margin.Dense"
                                                                Required="true"
                                                                RequiredError="Fecha Encuesta es requerida."
-                                                               Editable="true" />
+                                                               Editable="@(!EsFichaSoloLectura)"
+                                                               Disabled="@(loading || EsFichaSoloLectura)" />
                                             </MudItem>
 
                                             <MudItem xs="12" sm="4">
@@ -274,7 +277,7 @@
                                                                  RequiredError="El Encuestador es requerido."
                                                                  For="@(() => selectedEncuestador)"
                                                                  ResetValueOnEmptyText="true"
-                                                                 Clearable="true"
+                                                                 Clearable="@(!EsFichaSoloLectura)"
                                                                  ToStringFunc="@(e => e?.Persona?.NombreCompleto)" />
                                             </MudItem>
 
@@ -292,7 +295,7 @@
                                                                  RequiredError="El Técnico es requerido."
                                                                  For="@(() => selectedTecnicoCatastral)"
                                                                  ResetValueOnEmptyText="true"
-                                                                 Clearable="true"
+                                                                 Clearable="@(!EsFichaSoloLectura)"
                                                                  ToStringFunc="@(e => e?.Persona?.NombreCompleto)" />
                                             </MudItem>
 
@@ -310,7 +313,7 @@
                                                                  RequiredError="El Jefe de Campo es requerido."
                                                                  For="@(() => selectedSupervisor)"
                                                                  ResetValueOnEmptyText="true"
-                                                                 Clearable="true"
+                                                                 Clearable="@(!EsFichaSoloLectura)"
                                                                  ToStringFunc="@(e => e?.Persona?.NombreCompleto)" />
                                             </MudItem>
                                         </MudGrid>
@@ -356,7 +359,7 @@
                                                               For="@(() => Ficha.CodSiscat)"
                                                               Variant="Variant.Outlined"
                                                               Margin="Margin.Dense"
-                                                              Disabled="loading" />
+                                                              Disabled="@(loading || EsFichaSoloLectura)" />
                                             </MudItem>
 
                                             <MudItem xs="12" sm="4">
@@ -367,7 +370,7 @@
                                                               For="@(() => Ficha.NombreFinca)"
                                                               Variant="Variant.Outlined"
                                                               Margin="Margin.Dense"
-                                                              Disabled="loading" />
+                                                              Disabled="@(loading || EsFichaSoloLectura)" />
                                             </MudItem>
 
                                             @if (Ficha.TipoEncuesta == TipoEncuesta.Horizontal)
@@ -404,8 +407,8 @@
                                                            @bind-Value="Ficha.TipoUso"
                                                            Variant="Variant.Outlined"
                                                            Margin="Margin.Dense"
-                                                           Clearable="true"
-                                                           Disabled="loading"
+                                                           Clearable="@(!EsFichaSoloLectura)"
+                                                           Disabled="@(loading || EsFichaSoloLectura)"
                                                            Placeholder="Seleccione">
                                                     @foreach (TipoUsoParcela item in Enum.GetValues(typeof(TipoUsoParcela)))
                                                     {
@@ -422,7 +425,7 @@
                                                               For="@(() => Ficha.DescripcionTipoUso)"
                                                               Variant="Variant.Outlined"
                                                               Margin="Margin.Dense"
-                                                              Disabled="loading" />
+                                                              Disabled="@(loading || EsFichaSoloLectura)" />
                                             </MudItem>
 
                                             <MudItem xs="12" sm="4">
@@ -430,7 +433,7 @@
                                                                  @bind-Value="Ficha.AreaEstimada"
                                                                  Variant="Variant.Outlined"
                                                                  Margin="Margin.Dense"
-                                                                 Disabled="loading"
+                                                                 Disabled="@(loading || EsFichaSoloLectura)"
                                                                  HideSpinButtons="true" />
                                             </MudItem>
 
@@ -442,10 +445,10 @@
                                                                  Value="selectedUnidadMedida"
                                                                  ValueChanged="UnidadMedidaChanged"
                                                                  ResetValueOnEmptyText="true"
-                                                                 Clearable="true"
+                                                                 Clearable="@(!EsFichaSoloLectura)"
                                                                  Variant="Variant.Outlined"
                                                                  Margin="Margin.Dense"
-                                                                 Disabled="loading"
+                                                                 Disabled="@(loading || EsFichaSoloLectura)"
                                                                  ToStringFunc="@(e => e?.Nombre)" />
                                             </MudItem>
 
@@ -457,10 +460,10 @@
                                                                  Value="selectedOrigenTierra"
                                                                  ValueChanged="OrigenTierraChanged"
                                                                  ResetValueOnEmptyText="true"
-                                                                 Clearable="true"
+                                                                 Clearable="@(!EsFichaSoloLectura)"
                                                                  Variant="Variant.Outlined"
                                                                  Margin="Margin.Dense"
-                                                                 Disabled="loading"
+                                                                 Disabled="@(loading || EsFichaSoloLectura)"
                                                                  ToStringFunc="@(e => e?.Nombre)" />
                                             </MudItem>
 
@@ -493,7 +496,7 @@
                                                                  Value="selectedCaserio"
                                                                  ValueChanged="CaserioChanged"
                                                                  ResetValueOnEmptyText="true"
-                                                                 Clearable="true"
+                                                                 Clearable="@(!EsFichaSoloLectura)"
                                                                  Variant="Variant.Outlined"
                                                                  Margin="Margin.Dense"
                                                                  Disabled="@(loading || BloquearCamposAutorizados)"
@@ -508,7 +511,7 @@
                                                               For="@(() => Ficha.Manzana)"
                                                               Variant="Variant.Outlined"
                                                               Margin="Margin.Dense"
-                                                              Disabled="loading" />
+                                                              Disabled="@(loading || EsFichaSoloLectura)" />
                                             </MudItem>
 
                                             <MudItem xs="12" sm="6">
@@ -519,7 +522,7 @@
                                                               For="@(() => Ficha.Lote)"
                                                               Variant="Variant.Outlined"
                                                               Margin="Margin.Dense"
-                                                              Disabled="loading" />
+                                                              Disabled="@(loading || EsFichaSoloLectura)" />
                                             </MudItem>
 
                                             <MudItem xs="12">
@@ -529,7 +532,7 @@
                                                               Immediate="true"
                                                               Variant="Variant.Outlined"
                                                               Margin="Margin.Dense"
-                                                              Disabled="loading" />
+                                                              Disabled="@(loading || EsFichaSoloLectura)" />
                                             </MudItem>
 
                                             <!-- SUBSECCIÓN: SERVIDUMBRE -->
@@ -544,7 +547,7 @@
                                                 <MudCheckBox Label="¿Posee Servidumbre?"
                                                              @bind-Value="Ficha.Servidumbre"
                                                              Color="Color.Primary"
-                                                             Disabled="loading"
+                                                             Disabled="@(loading || EsFichaSoloLectura)"
                                                              For="@(() => Ficha.Servidumbre)" />
                                             </MudItem>
 
@@ -556,10 +559,10 @@
                                                                  Value="selectedServidumbreAgua"
                                                                  ValueChanged="ServidumbreAguaChanged"
                                                                  ResetValueOnEmptyText="true"
-                                                                 Clearable="true"
+                                                                 Clearable="@(!EsFichaSoloLectura)"
                                                                  Variant="Variant.Outlined"
                                                                  Margin="Margin.Dense"
-                                                                 Disabled="loading || !Ficha.Servidumbre"
+                                                                 Disabled="@(loading || EsFichaSoloLectura || !Ficha.Servidumbre)"
                                                                  ToStringFunc="@(e => e?.Nombre)" />
                                             </MudItem>
 
@@ -571,10 +574,10 @@
                                                                  Value="selectedServidumbrePase"
                                                                  ValueChanged="ServidumbrePaseChanged"
                                                                  ResetValueOnEmptyText="true"
-                                                                 Clearable="true"
+                                                                 Clearable="@(!EsFichaSoloLectura)"
                                                                  Variant="Variant.Outlined"
                                                                  Margin="Margin.Dense"
-                                                                 Disabled="loading || !Ficha.Servidumbre"
+                                                                 Disabled="@(loading || EsFichaSoloLectura || !Ficha.Servidumbre)"
                                                                  ToStringFunc="@(e => e?.Nombre)" />
                                             </MudItem>
 
@@ -586,10 +589,10 @@
                                                                  Value="selectedServidumbreOtra"
                                                                  ValueChanged="ServidumbreOtraChanged"
                                                                  ResetValueOnEmptyText="true"
-                                                                 Clearable="true"
+                                                                 Clearable="@(!EsFichaSoloLectura)"
                                                                  Variant="Variant.Outlined"
                                                                  Margin="Margin.Dense"
-                                                                 Disabled="loading || !Ficha.Servidumbre"
+                                                                 Disabled="@(loading || EsFichaSoloLectura || !Ficha.Servidumbre)"
                                                                  ToStringFunc="@(e => e?.Nombre)" />
                                             </MudItem>
                                         </MudGrid>
@@ -610,25 +613,28 @@
                                             </div>
                                         </CardHeaderContent>
                                         <CardHeaderActions>
-                                            @if (TieneInformante)
+                                            @if (!EsFichaSoloLectura)
                                             {
+                                                @if (TieneInformante)
+                                                {
+                                                    <MudButton Variant="Variant.Outlined"
+                                                               StartIcon="@Icons.Material.Filled.PersonRemove"
+                                                               Class="toolbar-btn toolbar-btn-error mt-1 mr-2"
+                                                               Color="Color.Error"
+                                                               OnClick="QuitarInformante"
+                                                               Size="Size.Medium">
+                                                        Quitar Persona
+                                                    </MudButton>
+                                                }
                                                 <MudButton Variant="Variant.Outlined"
-                                                           StartIcon="@Icons.Material.Filled.PersonRemove"
-                                                           Class="toolbar-btn toolbar-btn-error mt-1 mr-2" 
-                                                           Color="Color.Error"
-                                                           OnClick="QuitarInformante"
+                                                           StartIcon="@Icons.Material.Filled.PersonSearch"
+                                                           Color="Color.Success"
+                                                           Class="toolbar-btn toolbar-btn-success mt-1"
+                                                           OnClick="@(() => ShowModalPersonaSearchAsync())"
                                                            Size="Size.Medium">
-                                                    Quitar Persona
+                                                    @(TieneInformante ? "Cambiar Persona" : "Buscar Persona")
                                                 </MudButton>
                                             }
-                                            <MudButton Variant="Variant.Outlined"
-                                                       StartIcon="@Icons.Material.Filled.PersonSearch"
-                                                       Color="Color.Success"
-                                                       Class="toolbar-btn toolbar-btn-success mt-1" 
-                                                       OnClick="@(() => ShowModalPersonaSearchAsync())"
-                                                       Size="Size.Medium">
-                                                @(TieneInformante ? "Cambiar Persona" : "Buscar Persona")
-                                            </MudButton>
                                         </CardHeaderActions>
                                     </MudCardHeader>
 
@@ -704,7 +710,7 @@
                                     <MudCardContent>
                                         <MudGrid Spacing="2">
                                             <!-- CASILLA DE VERIFICACIÓN (Solo visible en creación de fichas) -->
-                                            @if (Ficha.Id == 0)
+                                            @if (Ficha.Id == 0 && !EsFichaSoloLectura)
                                             {
                                                 <MudItem xs="12">
                                                     <MudCheckBox T="bool"
@@ -723,10 +729,10 @@
                                                                  Value="selectedRelacionInformanteParcela"
                                                                  ValueChanged="RelacionInformanteParcelaChanged"
                                                                  ResetValueOnEmptyText="true"
-                                                                 Clearable="true"
+                                                                 Clearable="@(!EsFichaSoloLectura)"
                                                                  Variant="Variant.Outlined"
                                                                  Margin="Margin.Dense"
-                                                                 Disabled="loading || !TieneInformante"
+                                                                 Disabled="@(loading || EsFichaSoloLectura || !TieneInformante)"
                                                                  ToStringFunc="@(e => e?.Nombre)" />
                                             </MudItem>
 
@@ -738,10 +744,10 @@
                                                                  Value="selectedRelacionInformantePropietario"
                                                                  ValueChanged="RelacionInformantePropietarioChanged"
                                                                  ResetValueOnEmptyText="true"
-                                                                 Clearable="true"
+                                                                 Clearable="@(!EsFichaSoloLectura)"
                                                                  Variant="Variant.Outlined"
                                                                  Margin="Margin.Dense"
-                                                                 Disabled="loading || !TieneInformante"
+                                                                 Disabled="@(loading || EsFichaSoloLectura || !TieneInformante)"
                                                                  ToStringFunc="@(e => e?.Nombre)" />
                                             </MudItem>
                                         </MudGrid>
@@ -769,7 +775,7 @@
                                                       Margin="Margin.Dense"
                                                       Lines="10"
                                                       Immediate="true"
-                                                      Disabled="loading"
+                                                      Disabled="@(loading || EsFichaSoloLectura)"
                                                       For="@(() => Ficha.Observacion)" />
                                     </MudCardContent>
                                 </MudCard>
@@ -782,16 +788,19 @@
                                            Class="toolbar-btn toolbar-btn"
                                            OnClick="ReturnAction"
                                            StartIcon="@Icons.Material.Filled.Cancel">
-                                    Cancelar
+                                    @(EsFichaSoloLectura ? "Regresar" : "Cancelar")
                                 </MudButton>
-                                <MudButton Variant="Variant.Filled"
-                                           Color="Color.Primary"
-                                           Class="toolbar-btn toolbar-btn-info"
-                                           ButtonType="ButtonType.Submit"
-                                           Disabled="loading"
-                                           StartIcon="@Icons.Material.Filled.Save">
-                                    Guardar Datos
-                                </MudButton>
+                                @if (!EsFichaSoloLectura)
+                                {
+                                    <MudButton Variant="Variant.Filled"
+                                               Color="Color.Primary"
+                                               Class="toolbar-btn toolbar-btn-info"
+                                               ButtonType="ButtonType.Submit"
+                                               Disabled="loading"
+                                               StartIcon="@Icons.Material.Filled.Save">
+                                        Guardar Datos
+                                    </MudButton>
+                                }
                             </MudItem>
 
                         </MudGrid>
@@ -803,7 +812,7 @@
                     <div class="pa-4">
                         @if (Ficha.Id > 0)
                         {
-                            <FichaPropietariosDetails FichaId="Ficha.Id" />
+                            <FichaPropietariosDetails FichaId="Ficha.Id" ReadOnly="EsFichaSoloLectura" />
                         }
                         else
                         {
@@ -819,7 +828,7 @@
                     <div class="pa-4">
                         @if (Ficha.Id > 0)
                         {
-                            <FichaOcupantesDetails FichaId="Ficha.Id" />
+                            <FichaOcupantesDetails FichaId="Ficha.Id" ReadOnly="EsFichaSoloLectura" />
                         }
                         else
                         {
@@ -830,28 +839,12 @@
                     </div>
                 </MudTabPanel>
 
-                <!-- TAB 4: COLINDANTES -->
-                <MudTabPanel Text="Colindantes" Icon="@Icons.Material.Filled.BorderAll" IconColor="Color.Default">
-                    <div class="pa-4">
-                        @if (Ficha.Id > 0)
-                        {
-                            <FichaColindantesDetails FichaId="Ficha.Id" />
-                        }
-                        else
-                        {
-                            <MudAlert Severity="Severity.Info" Variant="Variant.Outlined">
-                                <b>Guarde la ficha primero:</b> Los colindantes solo pueden gestionarse después de guardar la ficha inicial.
-                            </MudAlert>
-                        }
-                    </div>
-                </MudTabPanel>
-
-                <!-- TAB 5: CONFLICTOS -->
+                <!-- TAB 4: CONFLICTOS -->
                 <MudTabPanel Text="Conflictos" Icon="@Icons.Material.Filled.WarningAmber" IconColor="Color.Default">
                     <div class="pa-4">
                         @if (Ficha.Id > 0)
                         {
-                            <FichaConflictosDetails FichaId="Ficha.Id" />
+                            <FichaConflictosDetails FichaId="Ficha.Id" ReadOnly="EsFichaSoloLectura" />
                         }
                         else
                         {
@@ -862,12 +855,12 @@
                     </div>
                 </MudTabPanel>
 
-                <!-- TAB 6: DOCUMENTOS ANEXOS -->
+                <!-- TAB 5: DOCUMENTOS ANEXOS -->
                 <MudTabPanel Text="Documentos Anexos" Icon="@Icons.Material.Filled.AttachFile" IconColor="Color.Default">
                     <div class="pa-4">
                         @if (Ficha.Id > 0)
                         {
-                            <FichaDocumentosAnexosDetails FichaId="Ficha.Id" />
+                            <FichaDocumentosAnexosDetails FichaId="Ficha.Id" ReadOnly="EsFichaSoloLectura" />
                         }
                         else
                         {
