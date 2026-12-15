@@ -429,8 +429,11 @@
                                             </MudItem>
 
                                             <MudItem xs="12" sm="4">
-                                                <MudNumericField Label="Área Estimada"
+                                                <MudNumericField Label="Área Estimada *"
                                                                  @bind-Value="Ficha.AreaEstimada"
+                                                                 For="@(() => Ficha.AreaEstimada)"
+                                                                 Required="true"
+                                                                 RequiredError="El área estimada es obligatoria."
                                                                  Variant="Variant.Outlined"
                                                                  Margin="Margin.Dense"
                                                                  Disabled="@(loading || EsFichaSoloLectura)"
@@ -439,11 +442,14 @@
 
                                             <MudItem xs="12" sm="4">
                                                 <MudAutocomplete T="Diccionario"
-                                                                 Label="Unidad de Medida"
+                                                                 Label="Unidad de Medida *"
                                                                  Placeholder="@(loading ? "-- Cargando... --" : "-- Seleccione --")"
                                                                  SearchFunc="SearchUnidadMedida"
                                                                  Value="selectedUnidadMedida"
                                                                  ValueChanged="UnidadMedidaChanged"
+                                                                 For="@(() => selectedUnidadMedida)"
+                                                                 Required="true"
+                                                                 RequiredError="Seleccione una Unidad de Medida."
                                                                  ResetValueOnEmptyText="true"
                                                                  Clearable="@(!EsFichaSoloLectura)"
                                                                  Variant="Variant.Outlined"
@@ -477,7 +483,7 @@
 
                                             <MudItem xs="12" sm="6">
                                                 <MudAutocomplete T="BarrioComarca"
-                                                                 Label="Barrio / Comarca"
+                                                                 Label="Unidad Territorial Superior (Barrio / Comarca / Microrregión)"
                                                                  Placeholder="@(loading ? "-- Cargando... --" : "-- Seleccione --")"
                                                                  SearchFunc="SearchBarrioComarca"
                                                                  Value="selectedBarrioComarca"
@@ -485,13 +491,25 @@
                                                                  Variant="Variant.Outlined"
                                                                  Margin="Margin.Dense"
                                                                  Disabled="@(loading || BloquearCamposAutorizados)"
-                                                                 ToStringFunc="@(e => e?.Nombre)" />
+                                                                 ToStringFunc="@FormatUnidadSuperior">
+                                                    <ItemTemplate Context="itemContext">
+                                                        <div class="d-flex flex-column">
+                                                            <MudText Typo="Typo.body2">@itemContext.Nombre</MudText>
+                                                            @if (!string.IsNullOrWhiteSpace(itemContext.TipoUnidad?.Nombre))
+                                                            {
+                                                                <MudText Typo="Typo.caption" Color="Color.Secondary">
+                                                                    Tipo: @itemContext.TipoUnidad!.Nombre
+                                                                </MudText>
+                                                            }
+                                                        </div>
+                                                    </ItemTemplate>
+                                                </MudAutocomplete>
                                             </MudItem>
 
                                             <MudItem xs="12" sm="6">
                                                 <MudAutocomplete T="Caserio"
-                                                                 Label="Caserío"
-                                                                 Placeholder="@(loading ? "-- Cargando... --" : "-- Seleccione --")"
+                                                                 Label="Sub-unidad Territorial (Caserío / Barrio / Poblado)"
+                                                                 Placeholder="@(loading ? "-- Cargando... --" : (!PermiteSubUnidad ? "-- No aplica para este tipo --" : "-- Seleccione --"))"
                                                                  SearchFunc="SearchCaserio"
                                                                  Value="selectedCaserio"
                                                                  ValueChanged="CaserioChanged"
@@ -499,8 +517,20 @@
                                                                  Clearable="@(!EsFichaSoloLectura)"
                                                                  Variant="Variant.Outlined"
                                                                  Margin="Margin.Dense"
-                                                                 Disabled="@(loading || BloquearCamposAutorizados)"
-                                                                 ToStringFunc="@(e => e?.Nombre)" />
+                                                                 Disabled="@(loading || BloquearCamposAutorizados || !PermiteSubUnidad)"
+                                                                 ToStringFunc="@FormatSubUnidad">
+                                                    <ItemTemplate Context="itemContext">
+                                                        <div class="d-flex flex-column">
+                                                            <MudText Typo="Typo.body2">@itemContext.Nombre</MudText>
+                                                            @if (!string.IsNullOrWhiteSpace(itemContext.TipoUnidad?.Nombre))
+                                                            {
+                                                                <MudText Typo="Typo.caption" Color="Color.Secondary">
+                                                                    Tipo: @itemContext.TipoUnidad!.Nombre
+                                                                </MudText>
+                                                            }
+                                                        </div>
+                                                    </ItemTemplate>
+                                                </MudAutocomplete>
                                             </MudItem>
 
                                             <MudItem xs="12" sm="6">

@@ -60,8 +60,8 @@ public class FichaSyncDTO
     [MaxLength(300)]
     public string? DescripcionTipoUso { get; set; }
 
-    public double? AreaEstimada { get; set; }
-    public int? UnidadMedidaId { get; set; }
+    public double AreaEstimada { get; set; }
+    public int UnidadMedidaId { get; set; }
     public int? OrigenTierraId { get; set; }
 
     // Servidumbres

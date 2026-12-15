@@ -16,4 +16,19 @@ public partial class JornadaForm
     {
         editContext = new(Jornada);
     }
+
+    private void OnCodJornadaAfterChanged()
+    {
+        if (!string.IsNullOrEmpty(Jornada.CodJornada))
+        {
+            Jornada.CodJornada = Jornada.CodJornada.Trim().ToUpperInvariant();
+        }
+    }
+
+    private void SugerirCodigoJornada()
+    {
+        var fechaBase = Jornada.FechaInicio ?? DateTime.Today;
+        Jornada.CodJornada = $"J{fechaBase.Month:00}-{fechaBase.Year:0000}";
+        editContext?.NotifyFieldChanged(FieldIdentifier.Create(() => Jornada.CodJornada));
+    }
 }

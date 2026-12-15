@@ -43,7 +43,7 @@ else
             <MudTh>No. Jornada</MudTh>
             <MudTh>Tipo Sector</MudTh>
             <MudTh>Municipio</MudTh>
-            <MudTh>¿Barrio o Comarca?</MudTh>
+            <MudTh>Tipo de Unidad</MudTh>
             <MudTh>Barrio/Comarca</MudTh>
             <MudTh>Caserío</MudTh>
             <MudTh Style="width: 1%; white-space: nowrap; text-align: center;">Acciones</MudTh>
@@ -55,7 +55,7 @@ else
             <MudTd DataLabel="Jornada">@context.Jornada?.CodJornada</MudTd>
             <MudTd DataLabel="Sector">@context.TipoSector</MudTd>
             <MudTd DataLabel="Municipio">@context.Municipio?.Nombre</MudTd>
-            <MudTd DataLabel="¿Es Barrio?">@(context.BarrioComarca == null ? "SD" : (context.BarrioComarca.EsBarrio ? "Es Barrio" : "Es Comarca"))</MudTd>
+            <MudTd DataLabel="Tipo de Unidad">@(context.BarrioComarca?.TipoUnidad?.Nombre ?? "SD")</MudTd>
             <MudTd DataLabel="Barrio/Comarca">@(context.BarrioComarca?.Nombre ?? "SD")</MudTd>
             <MudTd DataLabel="Caserío">@(context.Caserio?.Nombre ?? "SD")</MudTd>
 

@@ -19,19 +19,13 @@ public class FichasRepository : GenericRepository<Ficha>, IFichasRepository
     public override async Task<ActionResponse<IEnumerable<Ficha>>> GetAsync(PaginationDTO pagination)
     {
         var queryable = _context.Fichas
-            .Include(f => f.Jornada)
-            .Include(f => f.Municipio)
-            .Include(f => f.Sector)
-            .Include(f => f.Propietarios)
-            .Include(f => f.Estado)
-            .Include(f => f.Ocupantes)
-            .Include(f => f.Conflictos)
-            .Include(f => f.DocumentosAnexos)
+            .AsNoTracking()
             .AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(pagination.Filter))
         {
-            queryable = queryable.Where(x => x.CodEncuesta.ToLower().Contains(pagination.Filter.ToLower()));
+            var filtro = pagination.Filter.Trim();
+            queryable = queryable.Where(x => EF.Functions.Like(x.CodEncuesta, $"%{filtro}%"));
         }
 
         if (pagination.Id > 0)
@@ -39,24 +33,62 @@ public class FichasRepository : GenericRepository<Ficha>, IFichasRepository
             queryable = queryable.Where(x => x.JornadaId == pagination.Id);
         }
 
+        var items = await queryable
+            .OrderBy(x => x.CodEncuesta)
+            .Paginate(pagination)
+            .Select(f => new Ficha
+            {
+                Id = f.Id,
+                CodEncuesta = f.CodEncuesta,
+                JornadaId = f.JornadaId,
+                Jornada = f.Jornada == null ? null : new Jornada
+                {
+                    Id = f.Jornada.Id,
+                    CodJornada = f.Jornada.CodJornada,
+                    Nombre = f.Jornada.Nombre
+                },
+                MunicipioId = f.MunicipioId,
+                Municipio = f.Municipio == null ? null : new Municipio
+                {
+                    Id = f.Municipio.Id,
+                    Nombre = f.Municipio.Nombre
+                },
+                SectorId = f.SectorId,
+                Sector = f.Sector == null ? null : new Sector
+                {
+                    Id = f.Sector.Id,
+                    NumeroSector = f.Sector.NumeroSector
+                },
+                EstadoId = f.EstadoId,
+                Estado = f.Estado == null ? null : new Diccionario
+                {
+                    Id = f.Estado.Id,
+                    Nombre = f.Estado.Nombre
+                },
+                PropietariosNumber = f.Propietarios!.Count,
+                OcupantesNumber = f.Ocupantes!.Count,
+                ConflictosNumber = f.Conflictos!.Count,
+                DocumentosAnexosNumber = f.DocumentosAnexos!.Count
+            })
+            .ToListAsync();
+
         return new ActionResponse<IEnumerable<Ficha>>
         {
             WasSuccess = true,
-            Result = await queryable
-                .OrderBy(x => x.CodEncuesta)
-                .Paginate(pagination)
-                .ToListAsync()
+            Result = items
         };
     }
 
     public override async Task<ActionResponse<int>> GetTotalRecordsAsync(PaginationDTO pagination)
     {
         var queryable = _context.Fichas
+            .AsNoTracking()
             .AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(pagination.Filter))
         {
-            queryable = queryable.Where(x => x.CodEncuesta.ToLower().Contains(pagination.Filter.ToLower()));
+            var filtro = pagination.Filter.Trim();
+            queryable = queryable.Where(x => EF.Functions.Like(x.CodEncuesta, $"%{filtro}%"));
         }
 
         if (pagination.Id > 0)
@@ -64,17 +96,18 @@ public class FichasRepository : GenericRepository<Ficha>, IFichasRepository
             queryable = queryable.Where(x => x.JornadaId == pagination.Id);
         }
 
-        double count = await queryable.CountAsync();
+        int count = await queryable.CountAsync();
         return new ActionResponse<int>
         {
             WasSuccess = true,
-            Result = (int)count
+            Result = count
         };
     }
 
     public async Task<ActionResponse<Ficha>> GetAsync(long id)
     {
         var ficha = await _context.Fichas
+             .AsNoTracking()
              .Include(f => f.Jornada)
              .Include(f => f.Municipio).ThenInclude(m => m!.Departamento)
              .Include(f => f.Sector)
@@ -100,8 +133,7 @@ public class FichasRepository : GenericRepository<Ficha>, IFichasRepository
              .Include(f => f.Conflictos!)
              .ThenInclude(c => c.TipoConflicto)
              .Include(f => f.DocumentosAnexos)
-             //.ThenInclude(f => f.Persona!)
-             //.ThenInclude(f => f.TipoIdentificacion)
+             .AsSplitQuery()
              .FirstOrDefaultAsync(m => m.Id == id);
 
         if (ficha == null)

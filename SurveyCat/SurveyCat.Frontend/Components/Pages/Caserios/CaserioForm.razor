@@ -1,7 +1,7 @@
 ﻿<EditForm EditContext="editContext" OnValidSubmit="OnValidSubmit">
     <DataAnnotationsValidator />
 
-     <MudItem xs="12" Class="mb-2">
+    <MudItem xs="12" Class="mb-2">
         @* d-flex y justify-space-between empujan el título a la izquierda y el input a la derecha *@
         <div class="d-flex align-center justify-space-between gap-3 pl-1">
 
@@ -39,15 +39,22 @@
                           Variant="Variant.Outlined"
                           Margin="Margin.Dense" />
         </MudItem>
-        <MudItem xs="12" sm="6" Class="d-flex justify-center">
-            <MudSwitch @bind-Value="@Caserio.EsBarrio"
-                       Label="@(Caserio.EsBarrio ? "Es un Barrio" : "Es un Caserío")"
-                       Color="Color.Primary"
-                       UncheckedColor="Color.Secondary"
-                       ThumbIcon="@(Caserio.EsBarrio? Icons.Material.Filled.LocationCity : Icons.Material.Filled.Landscape)" />
+        <MudItem xs="12" sm="6">
+            <MudAutocomplete T="Diccionario"
+                             Label="Tipo de Unidad"
+                             Placeholder="@(loading ? "-- Cargando... --" : "-- Seleccione --")"
+                             SearchFunc="SearchTipoUnidad"
+                             Value="selectedTipoUnidad"
+                             ValueChanged="TipoUnidadChanged"
+                             For="@(() => selectedTipoUnidad)"
+                             ResetValueOnEmptyText="true"
+                             Clearable="true"
+                             Variant="Variant.Outlined"
+                             Margin="Margin.Dense"
+                             Disabled="loading"
+                             ToStringFunc="@(e => e?.Nombre)" />
         </MudItem>
     </MudGrid>
-
 
     <div class="d-flex justify-end gap-2">
         <MudButton Variant="Variant.Filled" Color="Color.Secondary" Class="toolbar-btn toolbar-btn" OnClick="ReturnAction">Cancelar</MudButton>

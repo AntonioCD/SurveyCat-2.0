@@ -12,6 +12,11 @@ namespace SurveyCat.Shared.Entities;
 public class Ficha
 {
     private string? _direccion;
+    private int? _propietariosCount;
+    private int? _ocupantesCount;
+    private int? _colindantesCount;
+    private int? _conflictosCount;
+    private int? _documentosAnexosCount;
 
     public long Id { get; set; }
 
@@ -140,10 +145,12 @@ public class Ficha
     public string? DescripcionTipoUso { get; set; }
 
     [Display(Name = "Area Estimada")]
-    public double? AreaEstimada { get; set; }
+    [Required(ErrorMessage = "El área estimada es obligatoria.")]
+    public double AreaEstimada { get; set; }
 
     [Display(Name = "Unidad de Medida")]
-    public int? UnidadMedidaId { get; set; }
+    [Range(1, int.MaxValue, ErrorMessage = "Seleccione una Unidad de Medida.")]
+    public int UnidadMedidaId { get; set; }
 
     [ForeignKey("UnidadMedidaId")]
     public Diccionario? UnidadMedida { get; set; }
@@ -273,13 +280,38 @@ public class Ficha
     // CONTADORES
     // =========================================
 
-    public int PropietariosNumber => Propietarios == null ? 0 : Propietarios.Count;
+    [NotMapped]
+    public int PropietariosNumber
+    {
+        get => _propietariosCount ?? (Propietarios == null ? 0 : Propietarios.Count);
+        set => _propietariosCount = value;
+    }
 
-    public int OcupantesNumber => Ocupantes == null ? 0 : Ocupantes.Count;
+    [NotMapped]
+    public int OcupantesNumber
+    {
+        get => _ocupantesCount ?? (Ocupantes == null ? 0 : Ocupantes.Count);
+        set => _ocupantesCount = value;
+    }
 
-    public int ColindantesNumber => Colindantes == null ? 0 : Colindantes.Count;
+    [NotMapped]
+    public int ColindantesNumber
+    {
+        get => _colindantesCount ?? (Colindantes == null ? 0 : Colindantes.Count);
+        set => _colindantesCount = value;
+    }
 
-    public int ConflictosNumber => Conflictos == null ? 0 : Conflictos.Count;
+    [NotMapped]
+    public int ConflictosNumber
+    {
+        get => _conflictosCount ?? (Conflictos == null ? 0 : Conflictos.Count);
+        set => _conflictosCount = value;
+    }
 
-    public int DocumentosAnexosNumber => DocumentosAnexos == null ? 0 : DocumentosAnexos.Count;
+    [NotMapped]
+    public int DocumentosAnexosNumber
+    {
+        get => _documentosAnexosCount ?? (DocumentosAnexos == null ? 0 : DocumentosAnexos.Count);
+        set => _documentosAnexosCount = value;
+    }
 }

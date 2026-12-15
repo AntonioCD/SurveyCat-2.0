@@ -34,7 +34,9 @@ public class BarriosComarcasRepository : GenericRepository<BarrioComarca>, IBarr
     public override async Task<ActionResponse<IEnumerable<BarrioComarca>>> GetAsync(PaginationDTO pagination)
     {
         var queryable = _context.BarriosComarcas
-            .Include(c => c.Caserios)
+            .Include(b => b.TipoUnidad)
+            .Include(b => b.Caserios!)
+            .ThenInclude(c => c.TipoUnidad)
             .Where(x => x.Municipio!.Id == pagination.Id)
             .AsQueryable();
 

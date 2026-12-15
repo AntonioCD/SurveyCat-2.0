@@ -50,7 +50,9 @@ namespace SurveyCat.Backend.Repositories.Implementations
                 .Include(e => e.Jornada)
                 .Include(e => e.Municipio)
                 .Include(e => e.BarrioComarca)
+                .ThenInclude(b => b!.TipoUnidad)
                 .Include(e => e.Caserio)
+                .ThenInclude(b => b!.TipoUnidad)
                 .AsQueryable();
 
             if (!string.IsNullOrWhiteSpace(pagination.Filter))

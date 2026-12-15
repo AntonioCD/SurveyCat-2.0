@@ -88,6 +88,8 @@ namespace SurveyCat.Backend.Data
             modelBuilder.Entity<Ficha>(e =>
             {
                 e.HasIndex(x => x.CodEncuesta).IsUnique();
+                e.HasIndex(x => x.JornadaId);
+                e.HasIndex(x => new { x.JornadaId, x.CodEncuesta });
             });
 
             modelBuilder.Entity<Jornada>(e =>

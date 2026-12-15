@@ -22,16 +22,31 @@
     </MudItem>
 
     <MudGrid Class="align-center">
-        <MudItem xs="12" >
-            <MudTextField Label="Código Jornada"
-                          @bind-Value="@Jornada.CodJornada"
-                          For="@(() => Jornada.CodJornada)"
-                          Required="true"
-                          MaxLength="3"
-                          Pattern="[0-9]*"
-                          InputMode="InputMode.numeric"
-                          Variant="Variant.Outlined"
-                          Margin="Margin.Dense" />
+        <MudItem xs="12">
+            <div class="d-flex align-start gap-2">
+                <div style="flex: 1;">
+                    <MudTextField Label="Código Jornada"
+                                  @bind-Value="Jornada.CodJornada"
+                                  @bind-Value:after="OnCodJornadaAfterChanged"
+                                  For="@(() => Jornada.CodJornada)"
+                                  Placeholder="Ej. J05-2026"
+                                  HelperText="Formato: J + mes (01-12) + '-' + año (Ej. J05-2026, J12-2026)"
+                                  Required="true"
+                                  MaxLength="8"
+                                  Immediate="true"
+                                  Variant="Variant.Outlined"
+                                  Margin="Margin.Dense" />
+                </div>
+
+                <MudTooltip Text="Generar código desde Fecha de Inicio (o fecha actual)" Arrow="true">
+                    <MudIconButton Icon="@Icons.Material.Rounded.AutoFixHigh"
+                                   Color="Color.Primary"
+                                   Variant="Variant.Outlined"
+                                   Size="Size.Medium"
+                                   Style="margin-top: 2px;"
+                                   OnClick="SugerirCodigoJornada" />
+                </MudTooltip>
+            </div>
         </MudItem>
 
         <MudItem xs="12">
@@ -43,7 +58,7 @@
                           Margin="Margin.Dense" />
         </MudItem>
 
-        <MudItem xs="12" >
+        <MudItem xs="12">
             <MudDatePicker Label="Fecha de Inicio"
                            @bind-Date="Jornada.FechaInicio"
                            For="@(() => Jornada.FechaInicio)"
@@ -52,7 +67,7 @@
                            Editable="true" />
         </MudItem>
 
-        <MudItem xs="12" >
+        <MudItem xs="12">
             <MudDatePicker Label="Fecha de Fin"
                            @bind-Date="Jornada.FechaFin"
                            For="@(() => Jornada.FechaFin)"
@@ -70,11 +85,6 @@
                        Class="mb-4" />
         </MudItem>
     </MudGrid>
-   
-   
-
-    
-
 
     <div class="d-flex justify-end gap-2">
         <MudButton Variant="Variant.Filled" Color="Color.Secondary" Class="toolbar-btn toolbar-btn" OnClick="ReturnAction">Cancelar</MudButton>

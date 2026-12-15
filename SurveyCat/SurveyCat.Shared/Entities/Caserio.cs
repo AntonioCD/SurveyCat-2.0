@@ -1,9 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace SurveyCat.Shared.Entities;
 
@@ -16,8 +13,10 @@ public class Caserio
     [Required(ErrorMessage = "El campo {0} es obligatorio.")]
     public string Nombre { get; set; } = null!;
 
-    [Display(Name = "¿Es Barrio?")]
-    public bool EsBarrio { get; set; } = false;
+    [Display(Name = "Tipo de Unidad")]
+    public int? TipoUnidadId { get; set; }
+
+    public Diccionario? TipoUnidad { get; set; }
 
     [Display(Name = "Código Caserío")]
     [Range(1, int.MaxValue, ErrorMessage = "El campo {0} debe ser mayor a 0.")]

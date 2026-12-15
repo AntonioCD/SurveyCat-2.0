@@ -1,9 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace SurveyCat.Shared.Entities;
 
@@ -21,8 +19,10 @@ public class BarrioComarca
     [Required(ErrorMessage = "El campo {0} es obligatorio.")]
     public string Nombre { get; set; } = null!;
 
-    [Display(Name = "¿Es Barrio?")]
-    public bool EsBarrio { get; set; } = true;
+    [Display(Name = "Tipo de Unidad")]
+    public int? TipoUnidadId { get; set; }
+
+    public Diccionario? TipoUnidad { get; set; }
 
     public int MunicipioId { get; set; }
     public Municipio? Municipio { get; set; }
@@ -31,6 +31,7 @@ public class BarrioComarca
 
     public ICollection<Ficha>? Fichas { get; set; }
 
+    [NotMapped]
     [Display(Name = "Caserios")]
     public int CaseriosNumber => Caserios == null ? 0 : Caserios.Count;
 }

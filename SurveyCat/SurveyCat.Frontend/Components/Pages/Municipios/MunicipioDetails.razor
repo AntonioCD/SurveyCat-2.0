@@ -23,17 +23,17 @@ else
         </ToolBarContent>
         <HeaderContent>
             <MudTh>Nombre</MudTh>
-            <MudTh Style="width: 20%;">¿Barrio o Comarca?</MudTh>
+            <MudTh Style="width: 20%;">Tipo de Unidad</MudTh>
             <MudTh Style="width: 20%;">Cod. SILEC</MudTh>
-            <MudTh Style="width: 20%;">Caserios</MudTh>
+            <MudTh Style="width: 20%;">Caserios/Poblados [NIVEL 2]</MudTh>
             <MudTh Style="width: 1%; white-space: nowrap; text-align: center;">Acciones</MudTh>
         </HeaderContent>
         <RowTemplate>
             <MudTd DataLabel="BarrioComarca">@context.Nombre</MudTd>
-            <MudTd DataLabel="Barrio/Comarca">@(!context.EsBarrio ? "Barrio" : "Comarca")</MudTd>
+            <MudTd DataLabel="Tipo de Unidad">@(context.TipoUnidad?.Nombre ?? "SD")</MudTd>
             <MudTd DataLabel="Cod. SILEC">@context.CodBarrioComarca</MudTd>
             <MudTd DataLabel="Caserios">
-                @if (context.EsBarrio && context.CaseriosNumber >= 0)
+                @if (context.CaseriosNumber >= 0)
                 {
                     @RenderContador(context.CaseriosNumber, "Caserios",
                     EventCallback.Factory.Create(this, () => StatesAction(@context)))

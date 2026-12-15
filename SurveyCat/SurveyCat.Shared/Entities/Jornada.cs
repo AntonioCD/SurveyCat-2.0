@@ -17,8 +17,8 @@ namespace SurveyCat.Shared.Entities
         public string Nombre { get; set; } = null!;
 
         [Display(Name = "Código Jornada")]
-        [StringLength(3, MinimumLength = 3, ErrorMessage = "El campo {0} debe tener exactamente {1} caracteres.")]
-        [RegularExpression(@"^\d{3}$", ErrorMessage = "El código debe contener exactamente 3 dígitos.")]
+        [StringLength(8, MinimumLength = 8, ErrorMessage = "El campo {0} debe tener exactamente {1} caracteres (Ej. J05-2026).")]
+        [RegularExpression(@"^J(0[1-9]|1[0-2])-\d{4}$", ErrorMessage = "El código debe tener el formato JMM-AAAA con mes válido de 01 a 12 (Ej. J05-2026).")]
         [Required(ErrorMessage = "El campo {0} es obligatorio.")]
         public string CodJornada { get; set; } = null!;
 

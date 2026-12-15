@@ -200,9 +200,6 @@ namespace SurveyCat.Backend.Migrations
                         .HasMaxLength(4)
                         .HasColumnType("nvarchar(4)");
 
-                    b.Property<bool>("EsBarrio")
-                        .HasColumnType("bit");
-
                     b.Property<int>("MunicipioId")
                         .HasColumnType("int");
 
@@ -211,12 +208,17 @@ namespace SurveyCat.Backend.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<int?>("TipoUnidadId")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CodBarrioComarca")
                         .IsUnique();
 
                     b.HasIndex("MunicipioId");
+
+                    b.HasIndex("TipoUnidadId");
 
                     b.ToTable("BarriosComarcas");
                 });
@@ -235,13 +237,13 @@ namespace SurveyCat.Backend.Migrations
                     b.Property<int>("ComarcaId")
                         .HasColumnType("int");
 
-                    b.Property<bool>("EsBarrio")
-                        .HasColumnType("bit");
-
                     b.Property<string>("Nombre")
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
+
+                    b.Property<int?>("TipoUnidadId")
+                        .HasColumnType("int");
 
                     b.HasKey("Id");
 
@@ -249,6 +251,8 @@ namespace SurveyCat.Backend.Migrations
                         .IsUnique();
 
                     b.HasIndex("ComarcaId");
+
+                    b.HasIndex("TipoUnidadId");
 
                     b.ToTable("Caserios");
                 });
@@ -529,7 +533,7 @@ namespace SurveyCat.Backend.Migrations
                         .HasMaxLength(2)
                         .HasColumnType("nvarchar(2)");
 
-                    b.Property<double?>("AreaEstimada")
+                    b.Property<double>("AreaEstimada")
                         .HasColumnType("float");
 
                     b.Property<int?>("BarrioComarcaId")
@@ -645,7 +649,7 @@ namespace SurveyCat.Backend.Migrations
                     b.Property<int?>("TipoUso")
                         .HasColumnType("int");
 
-                    b.Property<int?>("UnidadMedidaId")
+                    b.Property<int>("UnidadMedidaId")
                         .HasColumnType("int");
 
                     b.Property<DateTime?>("UpdatedDate")
@@ -702,6 +706,8 @@ namespace SurveyCat.Backend.Migrations
 
                     b.HasIndex("UserId");
 
+                    b.HasIndex("JornadaId", "CodEncuesta");
+
                     b.ToTable("Fichas");
                 });
 
@@ -718,8 +724,8 @@ namespace SurveyCat.Backend.Migrations
 
                     b.Property<string>("CodJornada")
                         .IsRequired()
-                        .HasMaxLength(3)
-                        .HasColumnType("nvarchar(3)");
+                        .HasMaxLength(8)
+                        .HasColumnType("nvarchar(8)");
 
                     b.Property<DateTime?>("FechaFin")
                         .HasColumnType("datetime2");
@@ -1264,7 +1270,14 @@ namespace SurveyCat.Backend.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("SurveyCat.Shared.Entities.Diccionario", "TipoUnidad")
+                        .WithMany()
+                        .HasForeignKey("TipoUnidadId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Municipio");
+
+                    b.Navigation("TipoUnidad");
                 });
 
             modelBuilder.Entity("SurveyCat.Shared.Entities.Caserio", b =>
@@ -1275,7 +1288,14 @@ namespace SurveyCat.Backend.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("SurveyCat.Shared.Entities.Diccionario", "TipoUnidad")
+                        .WithMany()
+                        .HasForeignKey("TipoUnidadId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Comarca");
+
+                    b.Navigation("TipoUnidad");
                 });
 
             modelBuilder.Entity("SurveyCat.Shared.Entities.Colindante", b =>
@@ -1518,7 +1538,8 @@ namespace SurveyCat.Backend.Migrations
                     b.HasOne("SurveyCat.Shared.Entities.Diccionario", "UnidadMedida")
                         .WithMany()
                         .HasForeignKey("UnidadMedidaId")
-                        .OnDelete(DeleteBehavior.Restrict);
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
                     b.HasOne("SurveyCat.Shared.Entities.User", null)
                         .WithMany("Fichas")

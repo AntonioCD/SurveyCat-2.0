@@ -1,11 +1,8 @@
-﻿<EditForm EditContext="editContext" OnValidSubmit="OnValidSubmit">
+﻿<EditForm EditContext="editContext" OnValidSubmit="HandleValidSubmitAsync">
     <DataAnnotationsValidator />
 
     <MudItem xs="12" Class="mb-2">
-        @* d-flex y justify-space-between empujan el título a la izquierda y el input a la derecha *@
         <div class="d-flex align-center justify-space-between gap-3 pl-1">
-
-            @* BLOQUE IZQUIERDO: Icono + Título y Subtítulo *@
             <div class="d-flex align-center gap-3">
                 <MudIcon Icon="@Icons.Material.Filled.Info" Color="Color.Primary" Size="Size.Large" />
                 <div class="d-flex flex-column">
@@ -39,12 +36,22 @@
                           Variant="Variant.Outlined"
                           Margin="Margin.Dense" />
         </MudItem>
-        <MudItem xs="12" sm="6" Class="d-flex justify-center">
-            <MudSwitch @bind-Value="@BarrioComarca.EsBarrio"
-                       Label="@(BarrioComarca.EsBarrio ? "Es una Comarca" : "Es un Barrio")"
-                       Color="Color.Primary"
-                       UncheckedColor="Color.Secondary"
-                       ThumbIcon="@(BarrioComarca.EsBarrio? Icons.Material.Filled.Landscape : Icons.Material.Filled.LocationCity)" />
+        <MudItem xs="12" sm="6">
+            <MudAutocomplete T="Diccionario"
+                             Label="Tipo de Unidad *"
+                             Placeholder="@(loading ? "-- Cargando... --" : "-- Seleccione --")"
+                             SearchFunc="SearchTipoUnidad"
+                             Value="selectedTipoUnidad"
+                             ValueChanged="TipoUnidadChanged"
+                             For="@(() => selectedTipoUnidad)"
+                             Required="true"
+                             RequiredError="El Tipo de Unidad es requerido."
+                             ResetValueOnEmptyText="true"
+                             Clearable="true"
+                             Variant="Variant.Outlined"
+                             Margin="Margin.Dense"
+                             Disabled="loading"
+                             ToStringFunc="@(e => e?.Nombre ?? string.Empty)" />
         </MudItem>
     </MudGrid>
 
@@ -53,5 +60,3 @@
         <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="toolbar-btn toolbar-btn-info" ButtonType="ButtonType.Submit">Guardar</MudButton>
     </div>
 </EditForm>
-
-

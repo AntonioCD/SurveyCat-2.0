@@ -138,25 +138,30 @@
                 <!-- Barrio/Comarca -->
                 <MudItem xs="12" sm="6">
                     <MudAutocomplete T="BarrioComarca"
-                                     Label="Barrio / Comarca"
-                                     Placeholder="@(loading ? "-- Cargando datos... --" : "-- Seleccione un Barrio/Comarca --")"
+                                     Label="Barrio / Comarca / Microrregión"
+                                     Placeholder="@(loading ? "-- Cargando datos... --" : "-- Seleccione una Unidad --")"
                                      SearchFunc="SearchBarrioComarca"
                                      Value="selectedBarrioComarca"
                                      ValueChanged="BarrioComarcaChangedAsync"
                                      Variant="Variant.Outlined"
                                      Margin="Margin.Dense"
                                      Disabled="loading"
-                                     ToStringFunc="@(e => e == null ? null : $"{e.Nombre} ({(e.EsBarrio ? "Barrio" : "Comarca")})")">
+                                     ResetValueOnEmptyText="true"
+                                     Clearable="true"
+                                     ToStringFunc="@(e => e == null ? null : (string.IsNullOrWhiteSpace(e.TipoUnidad?.Nombre) ? e.Nombre : $"{e.Nombre} ({e.TipoUnidad!.Nombre})"))">
                         <ItemTemplate Context="itemContext">
                             <div class="d-flex align-center justify-space-between w-100 gap-2">
                                 <MudText Typo="Typo.body2">@itemContext.Nombre</MudText>
-                                <MudChip T="string"
-                                         Size="Size.Small"
-                                         Variant="Variant.Text"
-                                         Color="@(itemContext.EsBarrio ? Color.Primary : Color.Tertiary)"
-                                         Class="ma-0">
-                                    @(itemContext.EsBarrio ? "Barrio" : "Comarca")
-                                </MudChip>
+                                @if (!string.IsNullOrWhiteSpace(itemContext.TipoUnidad?.Nombre))
+                                {
+                                    <MudChip T="string"
+                                             Size="Size.Small"
+                                             Variant="Variant.Text"
+                                             Color="Color.Primary"
+                                             Class="ma-0">
+                                        @itemContext.TipoUnidad!.Nombre
+                                    </MudChip>
+                                }
                             </div>
                         </ItemTemplate>
                     </MudAutocomplete>
@@ -165,25 +170,30 @@
                 <!-- Caserio -->
                 <MudItem xs="12" sm="6">
                     <MudAutocomplete T="Caserio"
-                                     Label="Unidad Territorial de Comarca"
-                                     Placeholder="@(loading ? "-- Cargando datos... --" : (selectedBarrioComarca?.EsBarrio == true ? "-- No aplica para Barrios --" : "-- Seleccione un Caserío --"))"
+                                     Label="Unidad Territorial Secundaria (Caserío / Poblado)"
+                                     Placeholder="@(loading ? "-- Cargando datos... --" : (selectedBarrioComarca == null ? "-- Seleccione primero una unidad --" : (!PermiteSubUnidadSuperior(selectedBarrioComarca) ? "-- No aplica para este tipo --" : "-- Seleccione una Sub-unidad --")))"
                                      SearchFunc="SearchCaserio"
                                      Value="selectedCaserio"
                                      ValueChanged="CaserioChanged"
                                      Variant="Variant.Outlined"
                                      Margin="Margin.Dense"
-                                     Disabled="@(loading || selectedBarrioComarca == null || selectedBarrioComarca.EsBarrio)"
-                                     ToStringFunc="@(e => e == null ? null : $"{e.Nombre} ({(e.EsBarrio ? "Barrio" : "Caserío")})")">
+                                     Disabled="@(loading || selectedBarrioComarca == null || !PermiteSubUnidadSuperior(selectedBarrioComarca))"
+                                     ResetValueOnEmptyText="true"
+                                     Clearable="true"
+                                     ToStringFunc="@(e => e == null ? null : (string.IsNullOrWhiteSpace(e.TipoUnidad?.Nombre) ? e.Nombre : $"{e.Nombre} ({e.TipoUnidad!.Nombre})"))">
                         <ItemTemplate Context="itemContext">
                             <div class="d-flex align-center justify-space-between w-100 gap-2">
                                 <MudText Typo="Typo.body2">@itemContext.Nombre</MudText>
-                                <MudChip T="string"
-                                         Size="Size.Small"
-                                         Variant="Variant.Text"
-                                         Color="@(itemContext.EsBarrio ? Color.Primary : Color.Info)"
-                                         Class="ma-0">
-                                    @(itemContext.EsBarrio ? "Barrio" : "Caserío")
-                                </MudChip>
+                                @if (!string.IsNullOrWhiteSpace(itemContext.TipoUnidad?.Nombre))
+                                {
+                                    <MudChip T="string"
+                                             Size="Size.Small"
+                                             Variant="Variant.Text"
+                                             Color="Color.Info"
+                                             Class="ma-0">
+                                        @itemContext.TipoUnidad!.Nombre
+                                    </MudChip>
+                                }
                             </div>
                         </ItemTemplate>
                     </MudAutocomplete>

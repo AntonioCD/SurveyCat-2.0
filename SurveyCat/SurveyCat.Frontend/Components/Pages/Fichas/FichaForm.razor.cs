@@ -103,6 +103,8 @@ public partial class FichaForm
         (Ficha?.Id == 0 && selectedEncuestaAutorizada != null) ||
         (Ficha?.Id != 0 && !string.IsNullOrWhiteSpace(Ficha?.CodEncuesta));
 
+    private bool PermiteSubUnidad => ResolverPermiteSubUnidad(selectedBarrioComarca) || selectedCaserio != null;
+
     #endregion Computed Properties
 
     #region Lifecycle Methods
@@ -261,6 +263,61 @@ public partial class FichaForm
         return jornada.Nombre ?? jornada.CodJornada ?? string.Empty;
     }
 
+    private static string? FormatUnidadSuperior(BarrioComarca? unidad)
+    {
+        if (unidad == null)
+            return null;
+
+        return string.IsNullOrWhiteSpace(unidad.TipoUnidad?.Nombre)
+            ? unidad.Nombre
+            : $"{unidad.Nombre} ({unidad.TipoUnidad!.Nombre})";
+    }
+
+    private static string? FormatSubUnidad(Caserio? subUnidad)
+    {
+        if (subUnidad == null)
+            return null;
+
+        return string.IsNullOrWhiteSpace(subUnidad.TipoUnidad?.Nombre)
+            ? subUnidad.Nombre
+            : $"{subUnidad.Nombre} ({subUnidad.TipoUnidad!.Nombre})";
+    }
+
+    private static bool ResolverPermiteSubUnidad(BarrioComarca? unidadSuperior)
+    {
+        if (unidadSuperior == null)
+            return false;
+
+        var tipo = unidadSuperior.TipoUnidad;
+        if (tipo == null)
+            return true;
+
+        var codigo = tipo.Codigo ?? string.Empty;
+        var descripcion = tipo.Descripcion ?? string.Empty;
+        var nombre = tipo.Nombre ?? string.Empty;
+
+        if (codigo.Contains("NO_HIJOS", StringComparison.OrdinalIgnoreCase) ||
+            descripcion.Contains("NO_HIJOS", StringComparison.OrdinalIgnoreCase) ||
+            codigo.Contains("SIN_HIJOS", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        if (codigo.Contains("PERMITE_HIJOS", StringComparison.OrdinalIgnoreCase) ||
+            descripcion.Contains("PERMITE_HIJOS", StringComparison.OrdinalIgnoreCase) ||
+            codigo.Contains("SUP", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        // Por defecto, si es un "Barrio" simple en nivel superior no suele tener caseríos;
+        // comarcas, microrregiones u otros tipos sí pueden tener sub-unidades.
+        if (nombre.Equals("Barrio", StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        return true;
+    }
+
     private async Task LoadEncuestasAutorizadasDisponiblesAsync()
     {
         var responseHttp = await Repository.GetAsync<List<EncuestaAutorizada>>("/api/encuestasAutorizadas/disponibles");
@@ -378,7 +435,7 @@ public partial class FichaForm
 
     #region Selection Handlers
 
-    private void EncuestaAutorizadaChanged(EncuestaAutorizada encuestaAutorizada)
+    private async Task EncuestaAutorizadaChanged(EncuestaAutorizada encuestaAutorizada)
     {
         if (encuestaAutorizada == null || EsFichaSoloLectura) return;
 
@@ -394,7 +451,11 @@ public partial class FichaForm
         if (selectedMunicipio != null) Ficha.MunicipioId = selectedMunicipio.Id;
 
         selectedBarrioComarca = encuestaAutorizada.BarrioComarca;
-        if (selectedBarrioComarca != null) Ficha.BarrioComarcaId = selectedBarrioComarca.Id;
+        if (selectedBarrioComarca != null)
+        {
+            Ficha.BarrioComarcaId = selectedBarrioComarca.Id;
+            await LoadCaseriosAsync(selectedBarrioComarca.Id);
+        }
 
         selectedCaserio = encuestaAutorizada.Caserio;
         if (selectedCaserio != null) Ficha.CaserioId = selectedCaserio.Id;
@@ -461,7 +522,8 @@ public partial class FichaForm
     {
         if (EsFichaSoloLectura) return;
         selectedUnidadMedida = unidadMedida;
-        Ficha.UnidadMedidaId = unidadMedida?.Id;
+        Ficha.UnidadMedidaId = unidadMedida?.Id ?? 0;
+        editContext?.NotifyFieldChanged(FieldIdentifier.Create(() => Ficha.UnidadMedidaId));
     }
 
     private void EstadoChanged(Diccionario estado)
@@ -553,7 +615,12 @@ public partial class FichaForm
         caserios = null;
         Ficha.CaserioId = null;
 
-        await LoadCaseriosAsync(barrioComarca.Id);
+        if (ResolverPermiteSubUnidad(barrioComarca))
+        {
+            await LoadCaseriosAsync(barrioComarca.Id);
+        }
+
+        StateHasChanged();
     }
 
     private void CaserioChanged(Caserio? caserio)
@@ -765,7 +832,9 @@ public partial class FichaForm
         if (string.IsNullOrWhiteSpace(searchText)) return barriosComarcas!;
 
         return barriosComarcas!
-            .Where(c => c.Nombre.Contains(searchText, StringComparison.InvariantCultureIgnoreCase))
+            .Where(c => c.Nombre.Contains(searchText, StringComparison.InvariantCultureIgnoreCase) ||
+                        (!string.IsNullOrWhiteSpace(c.TipoUnidad?.Nombre) &&
+                         c.TipoUnidad!.Nombre.Contains(searchText, StringComparison.InvariantCultureIgnoreCase)))
             .ToList();
     }
 
@@ -776,7 +845,9 @@ public partial class FichaForm
         if (string.IsNullOrWhiteSpace(searchText)) return caserios!;
 
         return caserios!
-            .Where(c => c.Nombre.Contains(searchText, StringComparison.InvariantCultureIgnoreCase))
+            .Where(c => c.Nombre.Contains(searchText, StringComparison.InvariantCultureIgnoreCase) ||
+                        (!string.IsNullOrWhiteSpace(c.TipoUnidad?.Nombre) &&
+                         c.TipoUnidad!.Nombre.Contains(searchText, StringComparison.InvariantCultureIgnoreCase)))
             .ToList();
     }
 
@@ -970,7 +1041,7 @@ public partial class FichaForm
 
         return responseHttp.Response;
     }
-        
+
     private Color GetColorEstado(string? estado)
     {
         if (string.IsNullOrWhiteSpace(estado)) return Color.Default;

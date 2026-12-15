@@ -539,6 +539,39 @@ public partial class EncuestasAutorizadasListUpload
         await LoadBarriosComarcasAsync(municipio.Id);
     }
 
+    private static bool PermiteSubUnidadSuperior(BarrioComarca? unidad)
+    {
+        if (unidad == null)
+            return false;
+
+        var tipo = unidad.TipoUnidad;
+        if (tipo == null)
+            return true;
+
+        var codigo = tipo.Codigo ?? string.Empty;
+        var descripcion = tipo.Descripcion ?? string.Empty;
+        var nombre = tipo.Nombre ?? string.Empty;
+
+        if (codigo.Contains("NO_HIJOS", StringComparison.OrdinalIgnoreCase) ||
+            descripcion.Contains("NO_HIJOS", StringComparison.OrdinalIgnoreCase) ||
+            codigo.Contains("SIN_HIJOS", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        if (codigo.Contains("PERMITE_HIJOS", StringComparison.OrdinalIgnoreCase) ||
+            descripcion.Contains("PERMITE_HIJOS", StringComparison.OrdinalIgnoreCase) ||
+            codigo.Contains("SUP", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        if (nombre.Equals("Barrio", StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        return true;
+    }
+
     private async Task BarrioComarcaChangedAsync(BarrioComarca barrioComarca)
     {
         selectedCaserio = null;
@@ -553,7 +586,7 @@ public partial class EncuestasAutorizadasListUpload
 
         selectedBarrioComarca = barrioComarca;
 
-        if (!barrioComarca.EsBarrio)
+        if (PermiteSubUnidadSuperior(barrioComarca))
         {
             await LoadCaseriosAsync(barrioComarca.Id);
         }
