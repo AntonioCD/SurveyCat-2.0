@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
+﻿// SurveyCat.Backend/Controllers/FichasController.cs
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SurveyCat.Backend.Helpers;
@@ -62,6 +63,17 @@ public class FichasController : GenericController<Ficha>
         return NotFound(response.Message);
     }
 
+    [HttpGet("{id:long}/para-sync")]
+    public async Task<IActionResult> ObtenerFichaParaSyncAsync(long id)
+    {
+        var response = await _fichasSyncHelper.ObtenerFichaParaSyncAsync(id);
+        if (response.WasSuccess)
+        {
+            return Ok(response.Result);
+        }
+        return NotFound(response.Message);
+    }
+
     [HttpDelete("{id:long}")]
     public async Task<IActionResult> DeleteByLongAsync(long id)
     {
@@ -71,6 +83,30 @@ public class FichasController : GenericController<Ficha>
             return NoContent();
         }
         return BadRequest(action.Message);
+    }
+
+    [HttpGet("mis-correcciones")]
+    public async Task<IActionResult> ObtenerMisCorreccionesAsync()
+    {
+        string? userId = null;
+        if (!string.IsNullOrWhiteSpace(User.Identity?.Name))
+        {
+            var currentUser = await _usersUnitOfWork.GetUserAsync(User.Identity!.Name!);
+            userId = currentUser?.Id;
+        }
+
+        if (string.IsNullOrWhiteSpace(userId))
+        {
+            return Unauthorized();
+        }
+
+        var response = await _fichasSyncHelper.ObtenerMisCorreccionesAsync(userId);
+        if (response.WasSuccess)
+        {
+            return Ok(response.Result);
+        }
+
+        return StatusCode(StatusCodes.Status403Forbidden, response.Message);
     }
 
     [HttpPost("consultar-estados")]

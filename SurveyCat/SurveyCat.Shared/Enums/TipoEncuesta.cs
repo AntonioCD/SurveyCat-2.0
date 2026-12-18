@@ -13,7 +13,7 @@ public enum TipoEncuesta
     Seleccione = 0,
 
     [Display(Name = "Parcela Simple")]
-    Unificada = 1,
+    Simple = 1,
 
     [Display(Name = "Parcela Horizontal")]
     Horizontal = 2

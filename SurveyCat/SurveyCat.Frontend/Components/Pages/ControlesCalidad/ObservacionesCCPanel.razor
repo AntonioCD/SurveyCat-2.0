@@ -1,0 +1,67 @@
+﻿@using MudBlazor
+@using SurveyCat.Shared.DTOs
+
+@if (cargando)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="my-2" />
+}
+else if (detalle != null && detalle.Observaciones.Count > 0)
+{
+    var pendientes = detalle.Observaciones.Where(o => !o.Resuelta).ToList();
+
+    <MudCard Elevation="1" Outlined="true" Class="rounded-lg mb-4 cc-observaciones-panel">
+        <MudCardHeader Class="pb-2">
+            <CardHeaderContent>
+                <div class="d-flex align-center gap-2">
+                    <MudIcon Icon="@Icons.Material.Rounded.RateReview"
+                             Color="@(pendientes.Count > 0 ? Color.Warning : Color.Success)"
+                             Size="Size.Small" />
+                    <MudText Typo="Typo.subtitle1" Color="@(pendientes.Count > 0 ? Color.Warning : Color.Success)">
+                        <b>Observaciones de Control de Calidad (@pendientes.Count pendientes de @detalle.Observaciones.Count)</b>
+                    </MudText>
+                </div>
+                <MudText Typo="Typo.caption" Color="Color.Secondary">
+                    Estado actual: @(detalle.Ficha?.Estado?.Nombre ?? detalle.Ficha?.EstadoId.ToString() ?? "-")
+                </MudText>
+            </CardHeaderContent>
+
+            <CardHeaderActions>
+                @if (PuedeResolver && pendientes.Count > 0)
+                {
+                    <MudButton Variant="Variant.Filled"
+                               Color="Color.Primary"
+                               Class="toolbar-btn toolbar-btn-info mt-1 mr-1"
+                               StartIcon="@Icons.Material.Rounded.TaskAlt"
+                               Disabled="@resolviendo"
+                               OnClick="MarcarTodasResueltasAsync">
+                        Marcar corregidas (@pendientes.Count)
+                    </MudButton>
+                }
+            </CardHeaderActions>
+        </MudCardHeader>
+
+        <MudDivider />
+
+        <MudCardContent Class="pt-3">
+            @foreach (var obs in detalle.Observaciones)
+            {
+                <MudPaper Outlined="true" Class="pa-2 mb-2 rounded-lg">
+                    <div class="d-flex flex-wrap align-center justify-space-between gap-2">
+                        <MudText Typo="Typo.caption" Color="Color.Secondary">
+                            <b>@(obs.Seccion ?? "General")</b>
+                            @(string.IsNullOrWhiteSpace(obs.Campo) ? string.Empty : $" · Campo: {obs.Campo}")
+                            · @obs.FechaCreacion.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
+                        </MudText>
+                        <MudChip T="string"
+                                 Size="Size.Small"
+                                 Variant="Variant.Filled"
+                                 Color="@(obs.Resuelta ? Color.Success : Color.Warning)">
+                            @(obs.Resuelta ? "Resuelta" : "Pendiente")
+                        </MudChip>
+                    </div>
+                    <MudText Typo="Typo.body2" Class="mt-1">@obs.Descripcion</MudText>
+                </MudPaper>
+            }
+        </MudCardContent>
+    </MudCard>
+}

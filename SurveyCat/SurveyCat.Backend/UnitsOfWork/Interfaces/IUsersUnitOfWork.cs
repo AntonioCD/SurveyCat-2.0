@@ -7,6 +7,8 @@ namespace SurveyCat.Backend.UnitsOfWork.Interfaces;
 
 public interface IUsersUnitOfWork
 {
+    Task<IEnumerable<UsuarioComboDTO>> GetComboAsync();
+
     Task<ActionResponse<IEnumerable<User>>> GetAsync(PaginationDTO pagination);
 
     Task<ActionResponse<int>> GetTotalRecordsAsync(PaginationDTO pagination);

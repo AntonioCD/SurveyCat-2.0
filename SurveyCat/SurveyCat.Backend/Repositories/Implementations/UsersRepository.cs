@@ -23,6 +23,25 @@ public class UsersRepository : IUsersRepository
         _signInManager = signInManager;
     }
 
+    public async Task<IEnumerable<UsuarioComboDTO>> GetComboAsync()
+    {
+        return await _context.Users
+            .AsNoTracking()
+            .Select(u => new UsuarioComboDTO
+            {
+                Id = u.Id,
+                NombreCompleto = u.PersonalEncuesta != null && u.PersonalEncuesta.Persona != null
+                    ? u.PersonalEncuesta.Persona.NombreCompleto
+                    : (u.UserName ?? u.Email ?? u.Id),
+                TipoRol = u.PersonalEncuesta != null
+                    ? u.PersonalEncuesta.TipoRol
+                    : null
+            })
+            .OrderBy(x => x.NombreCompleto)
+            .ToListAsync();
+    }
+
+
     public async Task<ActionResponse<IEnumerable<User>>> GetAsync(PaginationDTO pagination)
     {
         var queryable = _context.Users

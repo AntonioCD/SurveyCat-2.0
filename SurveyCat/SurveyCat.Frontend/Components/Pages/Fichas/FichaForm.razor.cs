@@ -665,7 +665,7 @@ public partial class FichaForm
             return TipoEncuesta.Horizontal;
         }
 
-        return TipoEncuesta.Unificada;
+        return TipoEncuesta.Simple;
     }
 
     private static string? LimpiarDigitos(string? valor, int maxLongitud)

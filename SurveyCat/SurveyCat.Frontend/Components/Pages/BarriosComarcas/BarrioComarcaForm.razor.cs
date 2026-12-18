@@ -62,8 +62,7 @@ public partial class BarrioComarcaForm
     private void TipoUnidadChanged(Diccionario? tipoUnidad)
     {
         selectedTipoUnidad = tipoUnidad;
-        BarrioComarca.TipoUnidadId = tipoUnidad?.Id;
-        BarrioComarca.TipoUnidad = null;
+        BarrioComarca.TipoUnidadId = tipoUnidad?.Id;     
         editContext?.NotifyFieldChanged(FieldIdentifier.Create(() => BarrioComarca.TipoUnidadId));
         editContext?.NotifyFieldChanged(FieldIdentifier.Create(() => selectedTipoUnidad));
     }

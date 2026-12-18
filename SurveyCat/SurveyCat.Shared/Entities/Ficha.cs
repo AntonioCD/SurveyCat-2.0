@@ -237,6 +237,21 @@ public class Ficha
     public Diccionario? RelacionInformantePropietario { get; set; }
 
     // =========================================
+    // CONTROL DE CALIDAD
+    // =========================================
+
+    // Asignación actual del técnico de Control de Calidad
+    public string? TecnicoControlCalidadId { get; set; }
+
+    public User? TecnicoControlCalidad { get; set; }
+
+    public string? AsignadoPorId { get; set; }
+    public User? AsignadoPor { get; set; }
+
+    public DateTime? FechaAsignacionCC { get; set; }
+    public DateTime? FechaUltimaRevisionCC { get; set; }
+
+    // =========================================
     // AUDITORÍA
     // =========================================
 
@@ -275,6 +290,10 @@ public class Ficha
     public ICollection<Conflicto>? Conflictos { get; set; }
 
     public ICollection<DocumentoAnexo>? DocumentosAnexos { get; set; }
+
+    public ICollection<FichaControlCalidad>? RevisionesControlCalidad { get; set; }
+
+    public ICollection<FichaObservacionCC>? ObservacionesControlCalidad { get; set; }
 
     // =========================================
     // CONTADORES

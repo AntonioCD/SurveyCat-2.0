@@ -536,6 +536,9 @@ namespace SurveyCat.Backend.Migrations
                     b.Property<double>("AreaEstimada")
                         .HasColumnType("float");
 
+                    b.Property<string>("AsignadoPorId")
+                        .HasColumnType("nvarchar(450)");
+
                     b.Property<int?>("BarrioComarcaId")
                         .HasColumnType("int");
 
@@ -579,7 +582,13 @@ namespace SurveyCat.Backend.Migrations
                     b.Property<int>("EstadoId")
                         .HasColumnType("int");
 
+                    b.Property<DateTime?>("FechaAsignacionCC")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime>("FechaEncuesta")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FechaUltimaRevisionCC")
                         .HasColumnType("datetime2");
 
                     b.Property<long?>("InformanteId")
@@ -640,6 +649,9 @@ namespace SurveyCat.Backend.Migrations
                     b.Property<int>("TecnicoCatastralId")
                         .HasColumnType("int");
 
+                    b.Property<string>("TecnicoControlCalidadId")
+                        .HasColumnType("nvarchar(450)");
+
                     b.Property<int>("TipoEncuesta")
                         .HasColumnType("int");
 
@@ -666,6 +678,8 @@ namespace SurveyCat.Backend.Migrations
                         .HasColumnType("bit");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("AsignadoPorId");
 
                     b.HasIndex("BarrioComarcaId");
 
@@ -702,13 +716,112 @@ namespace SurveyCat.Backend.Migrations
 
                     b.HasIndex("TecnicoCatastralId");
 
+                    b.HasIndex("TecnicoControlCalidadId");
+
                     b.HasIndex("UnidadMedidaId");
 
                     b.HasIndex("UserId");
 
                     b.HasIndex("JornadaId", "CodEncuesta");
 
+                    b.HasIndex("TecnicoControlCalidadId", "JornadaId");
+
                     b.ToTable("Fichas");
+                });
+
+            modelBuilder.Entity("SurveyCat.Shared.Entities.FichaControlCalidad", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("FechaRevision")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long>("FichaId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("NumeroRonda")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ObservacionGeneral")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int>("Resultado")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TecnicoCCId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TecnicoCCId");
+
+                    b.HasIndex("FichaId", "NumeroRonda");
+
+                    b.ToTable("FichasControlCalidad");
+                });
+
+            modelBuilder.Entity("SurveyCat.Shared.Entities.FichaObservacionCC", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Campo")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Descripcion")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FechaResolucion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FechaSubsanacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long?>("FichaControlCalidadId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("FichaId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("NotaSubsanacion")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<bool>("Resuelta")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ResueltaPorId")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Seccion")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("SubsanadaPorId")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FichaControlCalidadId");
+
+                    b.HasIndex("FichaId", "Resuelta");
+
+                    b.ToTable("FichasObservacionesCC");
                 });
 
             modelBuilder.Entity("SurveyCat.Shared.Entities.Jornada", b =>
@@ -1449,6 +1562,11 @@ namespace SurveyCat.Backend.Migrations
 
             modelBuilder.Entity("SurveyCat.Shared.Entities.Ficha", b =>
                 {
+                    b.HasOne("SurveyCat.Shared.Entities.User", "AsignadoPor")
+                        .WithMany()
+                        .HasForeignKey("AsignadoPorId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("SurveyCat.Shared.Entities.BarrioComarca", "BarrioComarca")
                         .WithMany("Fichas")
                         .HasForeignKey("BarrioComarcaId")
@@ -1535,6 +1653,11 @@ namespace SurveyCat.Backend.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("SurveyCat.Shared.Entities.User", "TecnicoControlCalidad")
+                        .WithMany()
+                        .HasForeignKey("TecnicoControlCalidadId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("SurveyCat.Shared.Entities.Diccionario", "UnidadMedida")
                         .WithMany()
                         .HasForeignKey("UnidadMedidaId")
@@ -1545,6 +1668,8 @@ namespace SurveyCat.Backend.Migrations
                         .WithMany("Fichas")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("AsignadoPor");
 
                     b.Navigation("BarrioComarca");
 
@@ -1578,7 +1703,46 @@ namespace SurveyCat.Backend.Migrations
 
                     b.Navigation("TecnicoCatastral");
 
+                    b.Navigation("TecnicoControlCalidad");
+
                     b.Navigation("UnidadMedida");
+                });
+
+            modelBuilder.Entity("SurveyCat.Shared.Entities.FichaControlCalidad", b =>
+                {
+                    b.HasOne("SurveyCat.Shared.Entities.Ficha", "Ficha")
+                        .WithMany("RevisionesControlCalidad")
+                        .HasForeignKey("FichaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SurveyCat.Shared.Entities.User", "TecnicoCC")
+                        .WithMany()
+                        .HasForeignKey("TecnicoCCId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Ficha");
+
+                    b.Navigation("TecnicoCC");
+                });
+
+            modelBuilder.Entity("SurveyCat.Shared.Entities.FichaObservacionCC", b =>
+                {
+                    b.HasOne("SurveyCat.Shared.Entities.FichaControlCalidad", "FichaControlCalidad")
+                        .WithMany("Observaciones")
+                        .HasForeignKey("FichaControlCalidadId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SurveyCat.Shared.Entities.Ficha", "Ficha")
+                        .WithMany("ObservacionesControlCalidad")
+                        .HasForeignKey("FichaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Ficha");
+
+                    b.Navigation("FichaControlCalidad");
                 });
 
             modelBuilder.Entity("SurveyCat.Shared.Entities.Municipio", b =>
@@ -1770,9 +1934,18 @@ namespace SurveyCat.Backend.Migrations
 
                     b.Navigation("DocumentosAnexos");
 
+                    b.Navigation("ObservacionesControlCalidad");
+
                     b.Navigation("Ocupantes");
 
                     b.Navigation("Propietarios");
+
+                    b.Navigation("RevisionesControlCalidad");
+                });
+
+            modelBuilder.Entity("SurveyCat.Shared.Entities.FichaControlCalidad", b =>
+                {
+                    b.Navigation("Observaciones");
                 });
 
             modelBuilder.Entity("SurveyCat.Shared.Entities.Jornada", b =>

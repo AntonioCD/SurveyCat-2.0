@@ -18,6 +18,7 @@ public partial class CaserioCreate
     private async Task CreateAsync()
     {
         caserio.ComarcaId = BarrioComarcaId;
+        caserio.TipoUnidad = null;
         var responseHttp = await Repository.PostAsync("/api/caserios", caserio);
         if (responseHttp.Error)
         {

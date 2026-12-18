@@ -1,9 +1,12 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.EntityFrameworkCore;
 using SurveyCat.Backend.Data;
 using SurveyCat.Backend.Repositories.Interfaces;
 using SurveyCat.Shared.DTOs;
 using SurveyCat.Shared.Entities;
 using SurveyCat.Shared.Responses;
+using System.IO;
+using System.Text.RegularExpressions;
 
 namespace SurveyCat.Backend.Repositories.Implementations;
 
@@ -19,6 +22,7 @@ public class CaseriosRepository : GenericRepository<Caserio>, ICaseriosRepositor
     public async Task<IEnumerable<Caserio>> GetComboAsync()
     {
         return await _context.Caserios
+            .AsNoTracking()
             .OrderBy(c => c.Nombre)
             .ToListAsync();
     }
@@ -26,6 +30,7 @@ public class CaseriosRepository : GenericRepository<Caserio>, ICaseriosRepositor
     public async Task<IEnumerable<Caserio>> GetComboAsync(int comarcaId)
     {
         return await _context.Caserios
+            .AsNoTracking()
             .Where(c => c.ComarcaId == comarcaId)
             .OrderBy(c => c.Nombre)
             .ToListAsync();
@@ -34,12 +39,15 @@ public class CaseriosRepository : GenericRepository<Caserio>, ICaseriosRepositor
     public override async Task<ActionResponse<IEnumerable<Caserio>>> GetAsync(PaginationDTO pagination)
     {
         var queryable = _context.Caserios
-            .Where(x => x.Comarca!.Id == pagination.Id)
+            .AsNoTracking()
+            .Include(c => c.TipoUnidad)
+            .Where(x => x.ComarcaId == pagination.Id)
             .AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(pagination.Filter))
         {
-            queryable = queryable.Where(x => x.Nombre.ToLower().Contains(pagination.Filter.ToLower()));
+            var filtro = pagination.Filter.Trim().ToLower();
+            queryable = queryable.Where(x => x.Nombre.ToLower().Contains(filtro));
         }
 
         return new ActionResponse<IEnumerable<Caserio>>
@@ -55,19 +63,21 @@ public class CaseriosRepository : GenericRepository<Caserio>, ICaseriosRepositor
     public override async Task<ActionResponse<int>> GetTotalRecordsAsync(PaginationDTO pagination)
     {
         var queryable = _context.Caserios
-            .Where(x => x.Comarca!.Id == pagination.Id)
+            .AsNoTracking()
+            .Where(x => x.ComarcaId == pagination.Id)
             .AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(pagination.Filter))
         {
-            queryable = queryable.Where(x => x.Nombre.ToLower().Contains(pagination.Filter.ToLower()));
+            var filtro = pagination.Filter.Trim().ToLower();
+            queryable = queryable.Where(x => x.Nombre.ToLower().Contains(filtro));
         }
 
-        double count = await queryable.CountAsync();
+        int count = await queryable.CountAsync();
         return new ActionResponse<int>
         {
             WasSuccess = true,
-            Result = (int)count
+            Result = count
         };
     }
 }

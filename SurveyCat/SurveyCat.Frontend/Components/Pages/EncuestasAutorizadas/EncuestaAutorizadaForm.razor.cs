@@ -34,7 +34,7 @@ public partial class EncuestaAutorizadaForm
     private PersonalEncuesta? selectedTecnicoCatastral;
     private PersonalEncuesta? selectedSupervisor;
 
-    private TipoEncuesta tipoEncuestaSeleccionado = TipoEncuesta.Unificada;
+    private TipoEncuesta tipoEncuestaSeleccionado = TipoEncuesta.Simple;
     private string consecutivo = string.Empty;
 
     [Inject] private ISnackbar Snackbar { get; set; } = null!;
@@ -124,7 +124,7 @@ public partial class EncuestaAutorizadaForm
         }
         else if (codigoActual.Length == 17)
         {
-            tipoEncuestaSeleccionado = TipoEncuesta.Unificada;
+            tipoEncuestaSeleccionado = TipoEncuesta.Simple;
         }
 
         if (codigoActual.Length >= 17)
@@ -143,7 +143,7 @@ public partial class EncuestaAutorizadaForm
         }
     }
 
-    private bool EsParcelaUnificada() => tipoEncuestaSeleccionado == TipoEncuesta.Unificada;
+    private bool EsParcelaUnificada() => tipoEncuestaSeleccionado == TipoEncuesta.Simple;
 
     private bool EsPropiedadHorizontal() => tipoEncuestaSeleccionado == TipoEncuesta.Horizontal;
 

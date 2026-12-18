@@ -50,6 +50,37 @@
         </Authorized>
     </AuthorizeView>
 
+    <!-- Sección: Control de Calidad -->
+    <AuthorizeView Roles="Administrador,CoordinadorCC,TecnicoCC">
+        <Authorized>
+            <div class="sc-nav-section">CONTROL DE CALIDAD</div>
+
+            <MudNavGroup Title="Control de Calidad"
+                         Icon="@Icons.Material.Rounded.FactCheck"
+                         Expanded="true"
+                         Class="sc-nav-group mb-1">
+                <AuthorizeView Roles="Administrador,CoordinadorCC" Context="coordContext">
+                    <Authorized>
+                        <MudNavLink Href="control-calidad/coordinador"
+                                    Match="NavLinkMatch.Prefix"
+                                    Icon="@Icons.Material.Rounded.AssignmentInd"
+                                    Class="sc-nav-sublink">
+                            Bandeja Coordinador
+                        </MudNavLink>
+                    </Authorized>
+                </AuthorizeView>
+
+                <MudNavLink Href="control-calidad/revision"
+                            Match="NavLinkMatch.Prefix"
+                            Icon="@Icons.Material.Rounded.RateReview"
+                            Class="sc-nav-sublink">
+                    Bandeja / Revisión CC
+                </MudNavLink>
+            </MudNavGroup>
+        </Authorized>
+    </AuthorizeView>
+
+
     <!-- Sección: Configuración del Sistema (Exclusivo para Administrador) -->
     <AuthorizeView Roles="Administrador">
         <Authorized>

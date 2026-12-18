@@ -969,3 +969,101 @@
     .jornada-filter-bar .mud-input-outlined {
         background-color: #ffffff;
     }
+
+/* =========================================================
+   CONTROL DE CALIDAD DE FICHAS - SURVEYCAT
+   ========================================================= */
+
+.cc-panel {
+    border-radius: 8px;
+}
+
+.cc-carga-card {
+    border-radius: 8px;
+    height: 100%;
+}
+
+.cc-lista-fichas {
+    max-height: 620px;
+    overflow-y: auto;
+}
+
+.cc-item-activa {
+    background-color: rgba(25, 118, 210, 0.08);
+    border-left: 3px solid var(--mud-palette-primary);
+}
+
+.cc-metrica-card {
+    border-radius: 6px;
+}
+
+.cc-borrador-box {
+    border-radius: 6px;
+}
+
+.cc-tabla-auditoria {
+    width: 100%;
+    table-layout: fixed;
+}
+
+    .cc-tabla-auditoria td.cc-lbl {
+        width: 18%;
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: #546e7a;
+        background-color: #f8fafc;
+        white-space: nowrap;
+    }
+
+    .cc-tabla-auditoria td.cc-val {
+        width: 32%;
+        font-size: 0.84rem;
+        word-break: break-word;
+    }
+
+    .cc-tabla-auditoria tr.cc-fila-grupo td {
+        background-color: #eef3f8;
+        color: #1e3a5f;
+        font-size: 0.8rem;
+        padding-top: 5px;
+        padding-bottom: 5px;
+    }
+
+.mud-overlay.cc-overlay-libre {
+    background-color: transparent !important;
+    pointer-events: none !important;
+}
+
+    .mud-overlay.cc-overlay-libre .mud-dialog-container {
+        pointer-events: none !important;
+    }
+
+    .mud-overlay.cc-overlay-libre .mud-dialog {
+        pointer-events: auto !important;
+        box-shadow: var(--mud-elevation-12);
+    }
+
+/* Estilo visual limpio para .cc-filtro-select sin afectar el texto interno */
+.cc-filtro-select .mud-input-outlined fieldset {
+    border-radius: 10px !important;
+    border-color: rgba(15, 23, 42, 0.22) !important;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.cc-filtro-select .mud-input-outlined:hover fieldset {
+    border-color: var(--mud-palette-primary) !important;
+}
+
+.cc-filtro-select .mud-input-outlined.mud-input-control-focused fieldset {
+    border-color: var(--mud-palette-primary) !important;
+    box-shadow: 0 0 0 3px rgba(25, 118, 210, 0.12);
+}
+
+.cc-filtro-select .mud-input-label-outlined {
+    font-weight: 600;
+}
+
+.cc-texto-multilinea {
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}

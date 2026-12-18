@@ -1,5 +1,6 @@
 ﻿using SurveyCat.Shared.Enums;
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace SurveyCat.Shared.DTOs;
 
@@ -93,6 +94,19 @@ public class FichaSyncDTO
     public List<OcupanteSyncDTO> Ocupantes { get; set; } = new();
     public List<ConflictoSyncDTO> Conflictos { get; set; } = new();
     public List<DocumentoAnexoSyncDTO> DocumentosAnexos { get; set; } = new();
+
+    // Subsanaciones de Control de Calidad enviadas desde Flutter
+    [JsonPropertyName("subsanacionesCc")]
+    public List<SubsanacionCcSyncDTO> SubsanacionesCc { get; set; } = new();
+}
+
+public class SubsanacionCcSyncDTO
+{
+    [JsonPropertyName("observacionCcId")]
+    public long ObservacionCcId { get; set; }
+
+    [JsonPropertyName("notaSubsanacion")]
+    public string? NotaSubsanacion { get; set; }
 }
 
 public class PersonaSyncDTO
@@ -233,6 +247,8 @@ public class FichaSyncResultDTO
 {
     public long FichaId { get; set; }
     public string CodEncuesta { get; set; } = null!;
+    public int EstadoId { get; set; }
+    public string? EstadoNombre { get; set; }
     public bool FueActualizada { get; set; }
     public int TotalPropietarios { get; set; }
     public int TotalOcupantes { get; set; }

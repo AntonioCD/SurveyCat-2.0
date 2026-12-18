@@ -29,14 +29,6 @@ public class Repository : IRepository
         return new HttpResponseWrapper<T>(default, true, responseHttp);
     }
 
-    //public async Task<HttpResponseWrapper<object>> PostAsync<T>(string url, T model)
-    //{
-    //    var messageJSON = JsonSerializer.Serialize(model);
-    //    var messageContet = new StringContent(messageJSON, Encoding.UTF8, "application/json");
-    //    var responseHttp = await _httpClient.PostAsync(url, messageContet);
-    //    return new HttpResponseWrapper<object>(null, !responseHttp.IsSuccessStatusCode, responseHttp);
-    //}
-
     public async Task<HttpResponseWrapper<T>> PostAsync<T>(string url, T model)
     {
         var messageJSON = JsonSerializer.Serialize(model);
@@ -45,7 +37,6 @@ public class Repository : IRepository
 
         if (responseHttp.IsSuccessStatusCode)
         {
-            // Deserializar la respuesta al tipo T
             var response = await UnserializeAnswerAsync<T>(responseHttp);
             return new HttpResponseWrapper<T>(response, false, responseHttp);
         }
@@ -96,7 +87,18 @@ public class Repository : IRepository
 
     private async Task<T> UnserializeAnswerAsync<T>(HttpResponseMessage responseHttp)
     {
+        if (responseHttp.StatusCode == System.Net.HttpStatusCode.NoContent ||
+            responseHttp.Content.Headers.ContentLength == 0)
+        {
+            return default!;
+        }
+
         var response = await responseHttp.Content.ReadAsStringAsync();
+        if (string.IsNullOrWhiteSpace(response))
+        {
+            return default!;
+        }
+
         return JsonSerializer.Deserialize<T>(response, _jsonDefaultOptions)!;
     }
 }

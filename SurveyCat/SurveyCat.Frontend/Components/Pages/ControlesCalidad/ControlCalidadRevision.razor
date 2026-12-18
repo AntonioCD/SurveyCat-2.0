@@ -1,0 +1,883 @@
+﻿@page "/control-calidad/revision"
+@page "/control-calidad/revision/{FichaId:long}"
+@using MudBlazor
+@using SurveyCat.Shared.DTOs
+@using SurveyCat.Shared.Entities
+@using SurveyCat.Shared.Enums
+
+<PageTitle>Control de Calidad - Revisión One Page</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="py-4 cc-page pb-16">
+    @* Encabezado y acciones generales *@
+    <div class="d-flex flex-wrap align-center justify-space-between gap-3 mb-3">
+        <div>
+            <MudText Typo="Typo.h5" Color="Color.Primary">
+                <b>Control de Calidad — Revisión One Page</b>
+            </MudText>
+            <MudText Typo="Typo.caption" Color="Color.Secondary">
+                Auditoría compacta de la ficha en una sola vista con modal de observaciones y dictamen.
+            </MudText>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       Class="toolbar-btn toolbar-btn-info"
+                       StartIcon="@Icons.Material.Rounded.SkipNext"
+                       Disabled="@(cargando || guardando)"
+                       OnClick="CargarSiguienteFichaAsync">
+                Siguiente ficha
+            </MudButton>
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Secondary"
+                       Class="toolbar-btn toolbar-btn-tertiary"
+                       StartIcon="@Icons.Material.Rounded.Refresh"
+                       Disabled="@(cargando || guardando)"
+                       OnClick="RecargarTodoAsync">
+                Actualizar
+            </MudButton>
+        </div>
+    </div>
+
+    @* Barra superior de filtros y selección rápida de fichas asignadas *@
+    <MudPaper Elevation="1" Class="pa-3 cc-panel mb-3">
+        <MudGrid Spacing="2" Class="align-center">
+            <MudItem xs="12" sm="6" md="3">
+                <MudSelect T="int?"
+                           Label="Jornada"
+                           Value="filtroJornadaId"
+                           ValueChanged="OnJornadaChanged"
+                           Clearable="true"
+                           Variant="Variant.Outlined"
+                           Margin="Margin.Dense"
+                           Class="cc-filtro-select">
+                    @foreach (var j in jornadas)
+                    {
+                        <MudSelectItem T="int?" Value="@((int?)j.Id)">@j.CodJornada</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+
+            <MudItem xs="12" sm="6" md="3">
+                <MudSelect T="int?"
+                           Label="Estado"
+                           Value="filtroEstadoId"
+                           ValueChanged="OnEstadoChanged"
+                           Clearable="true"
+                           Variant="Variant.Outlined"
+                           Margin="Margin.Dense"
+                           Class="cc-filtro-select">
+                    @foreach (var est in estadosEncuesta)
+                    {
+                        <MudSelectItem T="int?" Value="@((int?)est.Id)">@est.Nombre</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+
+            <MudItem xs="12" sm="8" md="4">
+                <MudSelect T="long?"
+                           Label="@($"Ficha asignada ({misFichas.Count})")"
+                           Value="fichaSeleccionadaId"
+                           ValueChanged="OnFichaSeleccionadaChanged"
+                           Clearable="true"
+                           Variant="Variant.Outlined"
+                           Margin="Margin.Dense"
+                           Class="cc-filtro-select"
+                           Disabled="@(cargandoBandeja || misFichas.Count == 0)">
+                    @foreach (var item in misFichas)
+                    {
+                        var rondaTexto = $"R{item.NumeroRondaActual}";
+                        <MudSelectItem T="long?" Value="@((long?)item.FichaId)">
+                            @item.CodEncuesta · @(item.EstadoNombre ?? item.EstadoId.ToString()) · @rondaTexto@(item.ObservacionesPendientes > 0 ? $" ({item.ObservacionesPendientes} obs)" : string.Empty)
+                        </MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+
+            <MudItem xs="12" sm="4" md="2" Class="d-flex align-center justify-end">
+                <MudText Typo="Typo.caption" Color="Color.Secondary">
+                    Asignadas: <b>@misFichas.Count</b>
+                </MudText>
+            </MudItem>
+        </MudGrid>
+
+        @if (cargandoBandeja)
+        {
+            <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mt-2" />
+        }
+        else if (misFichas.Count > 0)
+        {
+            <div class="d-flex flex-wrap gap-2 mt-2 pt-2" style="border-top: 1px dashed rgba(0,0,0,0.12);">
+                @foreach (var item in misFichas)
+                {
+                    var esActiva = detalle?.FichaId == item.FichaId;
+                    var rondaChip = $"R{item.NumeroRondaActual}";
+                    <MudChip T="string"
+                             Size="Size.Small"
+                             Color="@(esActiva ? Color.Primary : (item.ObservacionesPendientes > 0 ? Color.Warning : Color.Default))"
+                             Variant="@(esActiva ? Variant.Filled : Variant.Outlined)"
+                             OnClick="@(() => SeleccionarFichaAsync(item.FichaId))">
+                        <b>@item.CodEncuesta</b> · @(item.EstadoNombre ?? item.EstadoId.ToString()) · @rondaChip@(item.ObservacionesPendientes > 0 ? $" · {item.ObservacionesPendientes} obs" : string.Empty)
+                    </MudChip>
+                }
+            </div>
+        }
+        else
+        {
+            <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mt-2">
+                No tienes fichas asignadas para este filtro.
+            </MudText>
+        }
+    </MudPaper>
+
+    @* Área principal a ancho completo: One Page de la ficha (sin colindantes) *@
+    @if (cargandoDetalle)
+    {
+        <MudPaper Elevation="1" Class="pa-4 cc-panel">
+            <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+        </MudPaper>
+    }
+    else if (detalle == null || detalle.Ficha == null)
+    {
+        <MudPaper Elevation="1" Class="pa-4 cc-panel">
+            <MudText Typo="Typo.body1" Color="Color.Secondary">
+                Selecciona una ficha en el filtro superior o pulsa <b>Siguiente ficha</b> para comenzar la revisión.
+            </MudText>
+        </MudPaper>
+    }
+    else
+    {
+        var f = detalle.Ficha;
+        var propietarios = f.Propietarios?.ToList() ?? new List<Propietario>();
+        var ocupantes = f.Ocupantes?.ToList() ?? new List<Ocupante>();
+        var conflictos = f.Conflictos?.ToList() ?? new List<Conflicto>();
+        var anexos = f.DocumentosAnexos?.ToList() ?? new List<DocumentoAnexo>();
+        var pendientes = detalle.Observaciones.Where(o => !o.Resuelta).ToList();
+        var rondaActual = detalle.Rondas.Count > 0 ? detalle.Rondas.Max(r => r.NumeroRonda) : 0;
+
+        <MudPaper Elevation="1" Class="pa-3 cc-panel mb-3">
+            @* Cabecera compacta *@
+            <div class="d-flex flex-wrap align-center justify-space-between gap-2 mb-2">
+                <div>
+                    <MudText Typo="Typo.h6" Color="Color.Primary">
+                        <b>Ficha @f.CodEncuesta</b>
+                    </MudText>
+                    <MudText Typo="Typo.caption" Color="Color.Secondary">
+                        Jornada: @(f.Jornada?.CodJornada ?? f.JornadaId.ToString()) ·
+                        Ronda: @rondaActual ·
+                        Asignada: @(detalle.FechaAsignacionCC?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ?? "-") ·
+                        Última rev.: @(detalle.FechaUltimaRevisionCC?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ?? "-")
+                    </MudText>
+                </div>
+
+                <div class="d-flex align-center gap-2">
+                    <MudButton Variant="Variant.Filled"
+                               Color="Color.Primary"
+                               Class="toolbar-btn toolbar-btn-info"
+                               StartIcon="@Icons.Material.Rounded.RateReview"
+                               OnClick="AbrirModalObservaciones">
+                        Observaciones (@(observacionesBorrador.Count + detalle.Observaciones.Count))
+                    </MudButton>
+                </div>
+            </div>
+
+            @* Contadores compactos (sin colindantes) *@
+            <MudGrid Spacing="2" Class="mb-3">
+                <MudItem xs="6" sm="3">
+                    <MudPaper Outlined="true" Class="pa-2 text-center cc-metrica-card">
+                        <MudText Typo="Typo.h6"><b>@propietarios.Count</b></MudText>
+                        <MudText Typo="Typo.caption">Propietarios</MudText>
+                    </MudPaper>
+                </MudItem>
+                <MudItem xs="6" sm="3">
+                    <MudPaper Outlined="true" Class="pa-2 text-center cc-metrica-card">
+                        <MudText Typo="Typo.h6"><b>@ocupantes.Count</b></MudText>
+                        <MudText Typo="Typo.caption">Ocupantes</MudText>
+                    </MudPaper>
+                </MudItem>
+                <MudItem xs="6" sm="3">
+                    <MudPaper Outlined="true" Class="pa-2 text-center cc-metrica-card">
+                        <MudText Typo="Typo.h6" Color="@(conflictos.Count > 0 ? Color.Warning : Color.Default)">
+                            <b>@conflictos.Count</b>
+                        </MudText>
+                        <MudText Typo="Typo.caption">Conflictos</MudText>
+                    </MudPaper>
+                </MudItem>
+                <MudItem xs="6" sm="3">
+                    <MudPaper Outlined="true" Class="pa-2 text-center cc-metrica-card">
+                        <MudText Typo="Typo.h6"><b>@anexos.Count</b></MudText>
+                        <MudText Typo="Typo.caption">Anexos</MudText>
+                    </MudPaper>
+                </MudItem>
+            </MudGrid>
+
+            @* Resumen de estado y observaciones de CC *@
+            <MudPaper Outlined="true" Class="pa-2 mb-3 cc-observaciones-panel">
+                <div class="d-flex flex-wrap align-center justify-space-between gap-2">
+                    <div>
+                        <MudText Typo="Typo.subtitle2" Color="@(pendientes.Count > 0 ? Color.Warning : Color.Success)">
+                            <b>Observaciones de Control de Calidad (@pendientes.Count pendientes de @detalle.Observaciones.Count)</b>
+                        </MudText>
+                        <MudText Typo="Typo.caption" Color="Color.Secondary">
+                            Estado actual: @(f.Estado?.Nombre ?? f.EstadoId.ToString())
+                        </MudText>
+                    </div>
+                    <MudButton Variant="Variant.Filled"
+                               Color="Color.Secondary"
+                               Class="toolbar-btn toolbar-btn-tertiary"
+                               StartIcon="@Icons.Material.Rounded.OpenInNew"
+                               OnClick="AbrirModalObservaciones">
+                        Gestionar / Dictaminar
+                    </MudButton>
+                </div>
+            </MudPaper>
+
+            @* ================= 1. DATOS DE LA FICHA (FORMATO TABLA) ================= *@
+            <MudPaper Outlined="true" Class="pa-3 mb-3">
+                <MudText Typo="Typo.subtitle1" Color="Color.Primary" Class="mb-2">
+                    <b>1. Datos de la Ficha</b>
+                </MudText>
+
+                <div class="table-responsive">
+                    <MudSimpleTable Dense="true" Bordered="true" Hover="true" Class="cc-tabla-auditoria">
+                        <tbody>
+                            <tr class="cc-fila-grupo">
+                                <td colspan="4"><b>Identificación y Control</b></td>
+                            </tr>
+                            <tr>
+                                <td class="cc-lbl">Cod. Encuesta</td>
+                                <td class="cc-val"><b>@f.CodEncuesta</b></td>
+                                <td class="cc-lbl">Jornada</td>
+                                <td class="cc-val">@(f.Jornada?.CodJornada ?? f.JornadaId.ToString())</td>
+                            </tr>
+                            <tr>
+                                <td class="cc-lbl">Fecha Encuesta</td>
+                                <td class="cc-val">@(f.FechaEncuesta?.ToString("dd/MM/yyyy") ?? "-")</td>
+                                <td class="cc-lbl">Tipo Sector</td>
+                                <td class="cc-val">@f.TipoSector</td>
+                            </tr>
+                            <tr>
+                                <td class="cc-lbl">Tipo Encuesta</td>
+                                <td colspan="3" class="cc-val">@f.TipoEncuesta</td>
+                            </tr>
+
+                            <tr class="cc-fila-grupo">
+                                <td colspan="4"><b>Ubicación e Inmueble</b></td>
+                            </tr>
+                            <tr>
+                                <td class="cc-lbl">Departamento</td>
+                                <td class="cc-val">@(f.Municipio?.Departamento?.Nombre ?? "-")</td>
+                                <td class="cc-lbl">Municipio</td>
+                                <td class="cc-val">@(f.Municipio?.Nombre ?? "-")</td>
+                            </tr>
+                            <tr>
+                                <td class="cc-lbl">Barrio / Comarca</td>
+                                <td class="cc-val">@(f.BarrioComarca?.Nombre ?? "-")</td>
+                                <td class="cc-lbl">Caserío</td>
+                                <td class="cc-val">@(f.Caserio?.Nombre ?? "-")</td>
+                            </tr>
+                            <tr>
+                                <td class="cc-lbl">Cod. SISCAT</td>
+                                <td class="cc-val">@(f.CodSiscat ?? "-")</td>
+                                <td class="cc-lbl">Nombre Finca</td>
+                                <td class="cc-val">@(f.NombreFinca ?? "-")</td>
+                            </tr>
+                            <tr>
+                                <td class="cc-lbl">Manzana</td>
+                                <td class="cc-val">@(f.Manzana ?? "-")</td>
+                                <td class="cc-lbl">Lote</td>
+                                <td class="cc-val">@(f.Lote ?? "-")</td>
+                            </tr>
+                            @if (!string.IsNullOrWhiteSpace(f.Piso) || !string.IsNullOrWhiteSpace(f.Apartamento))
+                            {
+                                <tr>
+                                    <td class="cc-lbl">Piso</td>
+                                    <td class="cc-val">@(f.Piso ?? "-")</td>
+                                    <td class="cc-lbl">Apartamento</td>
+                                    <td class="cc-val">@(f.Apartamento ?? "-")</td>
+                                </tr>
+                            }
+                            <tr>
+                                <td class="cc-lbl">Área Estimada</td>
+                                <td class="cc-val">@f.AreaEstimada</td>
+                                <td class="cc-lbl">Unidad de Medida</td>
+                                <td class="cc-val">@(f.UnidadMedida?.Nombre ?? "-")</td>
+                            </tr>
+                            <tr>
+                                <td class="cc-lbl">Origen Tierra</td>
+                                <td class="cc-val">@(f.OrigenTierra?.Nombre ?? "-")</td>
+                                <td class="cc-lbl">Tipo de Uso</td>
+                                <td class="cc-val">@(f.TipoUso?.ToString() ?? "-")</td>
+                            </tr>
+                            <tr>
+                                <td class="cc-lbl">Descripción Tipo de Uso</td>
+                                <td colspan="3" class="cc-val">@(f.DescripcionTipoUso ?? "-")</td>
+                            </tr>
+                            <tr>
+                                <td class="cc-lbl">Servidumbre</td>
+                                <td colspan="3" class="cc-val">@(f.Servidumbre ? "Sí" : "No")</td>
+                            </tr>
+                            @if (f.Servidumbre)
+                            {
+                                <tr>
+                                    <td class="cc-lbl">Servidumbre de Agua</td>
+                                    <td class="cc-val">@(f.ServidumbreAgua?.Nombre ?? "-")</td>
+                                    <td class="cc-lbl">Servidumbre de Pase</td>
+                                    <td class="cc-val">@(f.ServidumbrePase?.Nombre ?? "-")</td>
+                                </tr>
+                                <tr>
+                                    <td class="cc-lbl">Otra Servidumbre</td>
+                                    <td colspan="3" class="cc-val">@(f.ServidumbreOtra?.Nombre ?? "-")</td>
+                                </tr>
+                            }
+
+                            <tr>
+                                <td class="cc-lbl">Dirección</td>
+                                <td colspan="3" class="cc-val">@(f.Direccion ?? "-")</td>
+                            </tr>
+
+                            <tr class="cc-fila-grupo">
+                                <td colspan="4"><b>Personal</b></td>
+                            </tr>
+                            <tr>
+                                <td class="cc-lbl">Encuestador</td>
+                                <td class="cc-val">@(f.Encuestador?.Persona?.NombreCompleto ?? "-")</td>
+                                <td class="cc-lbl">Técnico Catastral</td>
+                                <td class="cc-val">@(f.TecnicoCatastral?.Persona?.NombreCompleto ?? "-")</td>
+                            </tr>
+                            <tr>
+                                <td class="cc-lbl">Jefe de Campo</td>
+                                <td colspan="3" class="cc-val">@(f.Coordinador?.Persona?.NombreCompleto ?? "-")</td>
+                            </tr>
+
+                            @if (!string.IsNullOrWhiteSpace(f.Observacion))
+                            {
+                                <tr>
+                                    <td class="cc-lbl">Observación Ficha</td>
+                                    <td colspan="3" class="cc-val cc-texto-multilinea">@f.Observacion</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </MudSimpleTable>
+                </div>
+            </MudPaper>
+
+            @* ================= 2. PROPIETARIOS (FORMATO TABLA) ================= *@
+            <MudPaper Outlined="true" Class="pa-3 mb-3">
+                <MudText Typo="Typo.subtitle1" Color="Color.Primary" Class="mb-2">
+                    <b>2. Propietarios (@propietarios.Count)</b>
+                </MudText>
+
+                @if (propietarios.Count == 0)
+                {
+                    <MudText Typo="Typo.body2" Color="Color.Secondary">Sin propietarios registrados.</MudText>
+                }
+                else
+                {
+                    @for (var idxProp = 0; idxProp < propietarios.Count; idxProp++)
+                    {
+                        var prop = propietarios[idxProp];
+                        var p = prop.Persona;
+                        var consecutivoProp = idxProp + 1;
+
+                        <div class="table-responsive @(idxProp < propietarios.Count - 1 ? "mb-3" : string.Empty)">
+                            <MudSimpleTable Dense="true" Bordered="true" Hover="true" Class="cc-tabla-auditoria">
+                                <tbody>
+                                    <tr class="cc-fila-grupo">
+                                        <td colspan="4"><b>Propietario #@consecutivoProp</b></td>
+                                    </tr>
+                                    <tr>
+                                        <td class="cc-lbl">Tipo de Derecho</td>
+                                        <td class="cc-val"><b>@prop.TipoDerecho</b></td>
+                                        <td class="cc-lbl">Tipo de Persona</td>
+                                        <td class="cc-val"><b>@(p?.TipoPersona.ToString() ?? "-")</b></td>
+                                    </tr>
+                                    <tr>
+                                        <td class="cc-lbl">Nombre Completo / Razón Social</td>
+                                        <td class="cc-val"><b>@(p?.NombreCompleto ?? "-")</b></td>
+                                        <td class="cc-lbl">Identificación / RUC</td>
+                                        <td class="cc-val"><b>@(p?.Identificacion ?? "-")</b></td>
+                                    </tr>
+
+                                    @if (p?.TipoPersona == TipoPersona.Natural)
+                                    {
+                                        <tr>
+                                            <td class="cc-lbl">Género</td>
+                                            <td class="cc-val">@(p?.Genero?.ToString() ?? "-")</td>
+                                            <td class="cc-lbl">Edad</td>
+                                            <td class="cc-val">@(p?.Edad?.ToString() ?? "-")</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="cc-lbl">Estado Civil</td>
+                                            <td class="cc-val">@(p?.EstadoCivil?.Nombre ?? "-")</td>
+                                            <td class="cc-lbl">Profesión u Oficio</td>
+                                            <td class="cc-val">@(p?.Profesion?.Nombre ?? "-")</td>
+                                        </tr>
+                                    }
+                                    else if (p?.TipoPersona == TipoPersona.Juridica)
+                                    {
+                                        <tr>
+                                            <td class="cc-lbl">Tipo Persona Jurídica</td>
+                                            <td colspan="3" class="cc-val">@(p?.TipoPersonaJuridica?.Nombre ?? "-")</td>
+                                        </tr>
+                                    }
+
+                                    <tr>
+                                        <td class="cc-lbl">Departamento</td>
+                                        <td class="cc-val">@(p?.Municipio?.Departamento?.Nombre ?? "-")</td>
+                                        <td class="cc-lbl">Municipio</td>
+                                        <td class="cc-val">@(p?.Municipio?.Nombre ?? "-")</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="cc-lbl">Barrio / Comarca</td>
+                                        <td class="cc-val">@(p?.BarrioComarca?.Nombre ?? "-")</td>
+                                        <td class="cc-lbl">Caserío</td>
+                                        <td class="cc-val">@(p?.Caserio?.Nombre ?? "-")</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="cc-lbl">Dirección</td>
+                                        <td colspan="3" class="cc-val">@(p?.Direccion ?? "-")</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="cc-lbl">Presenta Documento</td>
+                                        <td colspan="3" class="cc-val">@(prop.PresentaDocumento ? "Sí" : "No")</td>
+                                    </tr>
+
+                                    @if (prop.PresentaDocumento)
+                                    {
+                                        <tr>
+                                            <td class="cc-lbl">Documento</td>
+                                            <td class="cc-val">@(prop.Documento?.Nombre ?? "-")</td>
+                                            <td class="cc-lbl">Fecha Documento</td>
+                                            <td class="cc-val">@(prop.FechaDocumento?.ToString("dd/MM/yyyy") ?? "-")</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="cc-lbl">Autor Documento</td>
+                                            <td class="cc-val">@(prop.AutorDocumento ?? "-")</td>
+                                            <td class="cc-lbl">Área Titulada</td>
+                                            <td class="cc-val">@(prop.AreaTitulada?.ToString() ?? "-")</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="cc-lbl">Unidad de Medida</td>
+                                            <td class="cc-val">@(prop.UnidadMedida?.Nombre ?? "-")</td>
+                                            <td class="cc-lbl">Finca</td>
+                                            <td class="cc-val">@(prop.Finca ?? "-")</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="cc-lbl">Tomo</td>
+                                            <td class="cc-val">@(prop.Tomo ?? "-")</td>
+                                            <td class="cc-lbl">Folio</td>
+                                            <td class="cc-val">@(prop.Folio ?? "-")</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="cc-lbl">Asiento</td>
+                                            <td class="cc-val">@(prop.Asiento ?? "-")</td>
+                                            <td class="cc-lbl">Fecha Adquisición</td>
+                                            <td class="cc-val">@(prop.FechaAdquisicion?.ToString("dd/MM/yyyy") ?? "-")</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="cc-lbl">Fecha Registro</td>
+                                            <td colspan="3" class="cc-val">@(prop.FechaRegistro?.ToString("dd/MM/yyyy") ?? "-")</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </MudSimpleTable>
+                        </div>
+                    }
+                }
+            </MudPaper>
+
+            @* ================= 3. OCUPANTES (FORMATO TABLA) ================= *@
+            <MudPaper Outlined="true" Class="pa-3 mb-3">
+                <MudText Typo="Typo.subtitle1" Color="Color.Primary" Class="mb-2">
+                    <b>3. Ocupantes (@ocupantes.Count)</b>
+                </MudText>
+
+                @if (ocupantes.Count == 0)
+                {
+                    <MudText Typo="Typo.body2" Color="Color.Secondary">Sin ocupantes registrados.</MudText>
+                }
+                else
+                {
+                    @for (var idxOcup = 0; idxOcup < ocupantes.Count; idxOcup++)
+                    {
+                        var ocup = ocupantes[idxOcup];
+                        var p = ocup.Persona;
+                        var consecutivoOcup = idxOcup + 1;
+
+                        <div class="table-responsive @(idxOcup < ocupantes.Count - 1 ? "mb-3" : string.Empty)">
+                            <MudSimpleTable Dense="true" Bordered="true" Hover="true" Class="cc-tabla-auditoria">
+                                <tbody>
+                                    <tr class="cc-fila-grupo">
+                                        <td colspan="4"><b>Ocupante #@consecutivoOcup</b></td>
+                                    </tr>
+                                    <tr>
+                                        <td class="cc-lbl">Tipo de Ocupante</td>
+                                        <td class="cc-val"><b>@(ocup.TipoOcupante?.Nombre ?? ocup.TipoOcupanteId.ToString())</b></td>
+                                        <td class="cc-lbl">Parentesco</td>
+                                        <td class="cc-val">@(ocup.Parentesco?.Nombre ?? "-")</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="cc-lbl">Nombre Completo</td>
+                                        <td class="cc-val"><b>@(p?.NombreCompleto ?? "-")</b></td>
+                                        <td class="cc-lbl">Identificación</td>
+                                        <td class="cc-val"><b>@(p?.Identificacion ?? "-")</b></td>
+                                    </tr>
+                                    <tr>
+                                        <td class="cc-lbl">Género</td>
+                                        <td class="cc-val">@(p?.Genero?.ToString() ?? "-")</td>
+                                        <td class="cc-lbl">Edad</td>
+                                        <td class="cc-val">@(p?.Edad?.ToString() ?? "-")</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="cc-lbl">Estado Civil</td>
+                                        <td class="cc-val">@(p?.EstadoCivil?.Nombre ?? "-")</td>
+                                        <td class="cc-lbl">Profesión u Oficio</td>
+                                        <td class="cc-val">@(p?.Profesion?.Nombre ?? "-")</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="cc-lbl">Departamento</td>
+                                        <td class="cc-val">@(p?.Municipio?.Departamento?.Nombre ?? "-")</td>
+                                        <td class="cc-lbl">Municipio</td>
+                                        <td class="cc-val">@(p?.Municipio?.Nombre ?? "-")</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="cc-lbl">Barrio / Comarca</td>
+                                        <td class="cc-val">@(p?.BarrioComarca?.Nombre ?? "-")</td>
+                                        <td class="cc-lbl">Caserío</td>
+                                        <td class="cc-val">@(p?.Caserio?.Nombre ?? "-")</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="cc-lbl">Dirección</td>
+                                        <td colspan="3" class="cc-val">@(p?.Direccion ?? "-")</td>
+                                    </tr>
+                                </tbody>
+                            </MudSimpleTable>
+                        </div>
+                    }
+                }
+            </MudPaper>
+
+            @* ================= 4. CONFLICTOS (FORMATO TABLA) ================= *@
+            <MudPaper Outlined="true" Class="pa-3 mb-3">
+                <MudText Typo="Typo.subtitle1" Color="Color.Primary" Class="mb-2">
+                    <b>4. Conflictos (@conflictos.Count)</b>
+                </MudText>
+
+                @if (conflictos.Count == 0)
+                {
+                    <MudText Typo="Typo.body2" Color="Color.Secondary">Sin conflictos registrados.</MudText>
+                }
+                else
+                {
+                    @for (var idxConf = 0; idxConf < conflictos.Count; idxConf++)
+                    {
+                        var conf = conflictos[idxConf];
+                        var consecutivoConf = idxConf + 1;
+
+                        <div class="table-responsive @(idxConf < conflictos.Count - 1 ? "mb-3" : string.Empty)">
+                            <MudSimpleTable Dense="true" Bordered="true" Hover="true" Class="cc-tabla-auditoria">
+                                <tbody>
+                                    <tr class="cc-fila-grupo">
+                                        <td colspan="4"><b>Conflicto #@consecutivoConf</b></td>
+                                    </tr>
+                                    <tr>
+                                        <td class="cc-lbl">Tipo de Conflicto</td>
+                                        <td class="cc-val"><b>@(conf.TipoConflicto?.Nombre ?? conf.TipoConflictoId.ToString())</b></td>
+                                        <td class="cc-lbl">Gestión del Conflicto</td>
+                                        <td class="cc-val">@(conf.ViaGestion?.Nombre ?? conf.ViaGestionId.ToString())</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="cc-lbl">¿Es con el Estado?</td>
+                                        <td colspan="3" class="cc-val">@(conf.ConEstado ? "Sí" : "No")</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="cc-lbl">Descripción</td>
+                                        <td colspan="3" class="cc-val">@(string.IsNullOrWhiteSpace(conf.Descripcion) ? "-" : conf.Descripcion)</td>
+                                    </tr>
+                                </tbody>
+                            </MudSimpleTable>
+                        </div>
+                    }
+                }
+            </MudPaper>
+
+            @* ================= 5. DOCUMENTOS ANEXOS (FORMATO TABLA) ================= *@
+            <MudPaper Outlined="true" Class="pa-3">
+                <MudText Typo="Typo.subtitle1" Color="Color.Primary" Class="mb-2">
+                    <b>5. Documentos Anexos (@anexos.Count)</b>
+                </MudText>
+
+                @if (anexos.Count == 0)
+                {
+                    <MudText Typo="Typo.body2" Color="Color.Secondary">Sin documentos anexos registrados.</MudText>
+                }
+                else
+                {
+                    @for (var idxAnexo = 0; idxAnexo < anexos.Count; idxAnexo++)
+                    {
+                        var anexo = anexos[idxAnexo];
+                        var listaAdjuntos = anexo.Adjuntos?.OrderBy(a => a.ItemPagina).ToList() ?? new List<Adjunto>();
+                        var consecutivoAnexo = idxAnexo + 1;
+
+                        <div class="table-responsive @(idxAnexo < anexos.Count - 1 ? "mb-3" : string.Empty)">
+                            <MudSimpleTable Dense="true" Bordered="true" Hover="true" Class="cc-tabla-auditoria">
+                                <tbody>
+                                    <tr class="cc-fila-grupo">
+                                        <td colspan="4"><b>Documento Anexo #@consecutivoAnexo</b></td>
+                                    </tr>
+                                    <tr>
+                                        <td class="cc-lbl">Código Documento</td>
+                                        <td class="cc-val">@(string.IsNullOrWhiteSpace(anexo.Documento?.Codigo) ? "-" : anexo.Documento.Codigo)</td>
+                                        <td class="cc-lbl">Nombre Documento</td>
+                                        <td class="cc-val"><b>@(anexo.Documento?.Nombre ?? anexo.DocumentoId.ToString())</b></td>
+                                    </tr>
+                                    <tr>
+                                        <td class="cc-lbl"># Páginas</td>
+                                        <td class="cc-val">@anexo.NumeroPaginas</td>
+                                        <td class="cc-lbl"># Adjuntos</td>
+                                        <td class="cc-val">@listaAdjuntos.Count</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="cc-lbl">Descripción</td>
+                                        <td colspan="3" class="cc-val">@(string.IsNullOrWhiteSpace(anexo.Descripcion) ? "-" : anexo.Descripcion)</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="cc-lbl">Archivos Adjuntos</td>
+                                        <td colspan="3" class="cc-val">
+                                            @if (listaAdjuntos.Count == 0)
+                                            {
+                                                <MudText Typo="Typo.caption" Color="Color.Secondary">Sin archivos adjuntos.</MudText>
+                                            }
+                                            else
+                                            {
+                                                <div class="d-flex flex-wrap gap-2">
+                                                    @foreach (var adj in listaAdjuntos)
+                                                    {
+                                                        <MudChip T="string"
+                                                                 Size="Size.Small"
+                                                                 Color="Color.Info"
+                                                                 Variant="Variant.Outlined"
+                                                                 Icon="@Icons.Material.Rounded.Visibility"
+                                                                 OnClick="@(() => VerAdjuntoAsync(adj))">
+                                                            Pág. @adj.ItemPagina · @adj.NombreArchivo
+                                                        </MudChip>
+                                                    }
+                                                </div>
+                                            }
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </MudSimpleTable>
+                        </div>
+                    }
+                }
+            </MudPaper>
+        </MudPaper>
+    }
+</MudContainer>
+
+@* Botón flotante fijo para abrir el modal de Observaciones y Dictamen *@
+@if (detalle?.Ficha != null)
+{
+    <div style="position: fixed; right: 24px; bottom: 24px; z-index: 1200;">
+        <MudBadge Content="@(observacionesBorrador.Count > 0 ? observacionesBorrador.Count : detalle.Observaciones.Count(o => !o.Resuelta))"
+                  Color="@(observacionesBorrador.Count > 0 ? Color.Primary : Color.Warning)"
+                  Overlap="true"
+                  Visible="@((observacionesBorrador.Count + detalle.Observaciones.Count(o => !o.Resuelta)) > 0)">
+            <MudFab Color="Color.Primary"
+                    StartIcon="@Icons.Material.Rounded.RateReview"
+                    OnClick="AbrirModalObservaciones" />
+        </MudBadge>
+    </div>
+}
+
+@* Modal de Observaciones y Dictamen de Control de Calidad *@
+<MudDialog @bind-Visible="modalObservacionesAbierto"
+           Options="modalOptions"
+           Class="cc-modal-draggable">
+    <TitleContent>
+        <div id="cc-modal-dictamen-header"
+             class="d-flex align-center justify-space-between w-100 cc-modal-drag-handle"
+             style="cursor: move; user-select: none;">
+            <div class="d-flex align-center gap-2">
+                <MudIcon Icon="@Icons.Material.Rounded.RateReview" Color="Color.Primary" />
+                <div>
+                    <MudText Typo="Typo.h6" Color="Color.Primary">
+                        <b>Observaciones y Dictamen — Ficha @(detalle?.Ficha?.CodEncuesta ?? string.Empty)</b>
+                    </MudText>
+                </div>
+            </div>
+            <MudIconButton Icon="@Icons.Material.Rounded.Close"
+                           Variant="Variant.Text"
+                           Size="Size.Small"
+                           Class="accion-btn"
+                           OnClick="CerrarModalObservaciones" />
+        </div>
+        <MudDivider Class="mt-2" />
+    </TitleContent>
+
+    <DialogContent>
+        @if (detalle?.Ficha != null)
+        {
+            <div class="mb-3">
+                <MudText Typo="Typo.subtitle2" Color="Color.Primary" Class="mb-2">
+                    <b>Agregar observación estructurada</b>
+                </MudText>
+
+                <MudGrid Spacing="2" Class="align-center mb-2">
+                    <MudItem xs="12" sm="4">
+                        <MudSelect T="string"
+                                   Label="Sección"
+                                   @bind-Value="nuevaSeccion"
+                                   Variant="Variant.Outlined"
+                                   Margin="Margin.Dense">
+                            <MudSelectItem T="string" Value="@("Datos Generales")">Datos Generales</MudSelectItem>
+                            <MudSelectItem T="string" Value="@("Ubicación")">Ubicación</MudSelectItem>
+                            <MudSelectItem T="string" Value="@("Propietarios")">Propietarios</MudSelectItem>
+                            <MudSelectItem T="string" Value="@("Ocupantes")">Ocupantes</MudSelectItem>
+                            <MudSelectItem T="string" Value="@("Conflictos")">Conflictos</MudSelectItem>
+                            <MudSelectItem T="string" Value="@("Anexos")">Anexos</MudSelectItem>
+                        </MudSelect>
+                    </MudItem>
+
+                    <MudItem xs="12" sm="4">
+                        <MudTextField T="string"
+                                      Label="Campo (opcional)"
+                                      @bind-Value="nuevoCampo"
+                                      Variant="Variant.Outlined"
+                                      Margin="Margin.Dense" />
+                    </MudItem>
+
+                    <MudItem xs="12" sm="4">
+                        <MudButton Variant="Variant.Outlined"
+                                   Color="Color.Info"
+                                   FullWidth="true"
+                                   Class="toolbar-btn toolbar-btn-info"
+                                   StartIcon="@Icons.Material.Rounded.AddComment"
+                                   OnClick="AgregarObservacionBorrador">
+                            Agregar punto
+                        </MudButton>
+                    </MudItem>
+
+                    <MudItem xs="12">
+                        <MudTextField T="string"
+                                      Label="Detalle de la observación"
+                                      @bind-Value="nuevaDescripcion"
+                                      Lines="2"
+                                      Variant="Variant.Outlined"
+                                      Margin="Margin.Dense" />
+                    </MudItem>
+                </MudGrid>
+
+                @if (observacionesBorrador.Count > 0)
+                {
+                    <MudSimpleTable Dense="true" Hover="true" Striped="true" Class="mb-3 cc-tabla-auditoria">
+                        <thead>
+                            <tr>
+                                <th>Sección / Campo</th>
+                                <th>Detalle</th>
+                                <th style="width: 1%; white-space: nowrap; text-align: center;">Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (var i = 0; i < observacionesBorrador.Count; i++)
+                            {
+                                var idx = i;
+                                var obs = observacionesBorrador[idx];
+                                <tr>
+                                    <td><b>@(obs.Seccion ?? "General")</b>@(string.IsNullOrWhiteSpace(obs.Campo) ? string.Empty : $" / {obs.Campo}")</td>
+                                    <td>@obs.Descripcion</td>
+                                    <td style="text-align: center; white-space: nowrap;">
+                                        <MudIconButton Icon="@Icons.Material.Rounded.DeleteOutline"
+                                                       Variant="Variant.Text"
+                                                       Color="Color.Error"
+                                                       Size="Size.Small"
+                                                       Class="accion-btn accion-btn-delete"
+                                                       OnClick="@(() => QuitarObservacionBorrador(idx))" />
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </MudSimpleTable>
+                }
+
+                <MudTextField T="string"
+                              Label="Observación general de la ronda (opcional)"
+                              @bind-Value="observacionGeneral"
+                              Lines="2"
+                              Variant="Variant.Outlined"
+                              Margin="Margin.Dense" />
+            </div>
+
+            <MudDivider Class="my-3" />
+
+            <div>
+                <MudText Typo="Typo.subtitle2" Color="Color.Primary" Class="mb-2">
+                    <b>Observaciones registradas (@detalle.Observaciones.Count) · Rondas (@detalle.Rondas.Count)</b>
+                </MudText>
+
+                @if (detalle.Observaciones.Count == 0)
+                {
+                    <MudText Typo="Typo.body2" Color="Color.Secondary">
+                        Sin observaciones previas registradas para esta ficha.
+                    </MudText>
+                }
+                else
+                {
+                    <div style="max-height: 240px; overflow-y: auto;">
+                        <MudSimpleTable Dense="true" Hover="true" Striped="true" Class="cc-tabla-auditoria">
+                            <thead>
+                                <tr>
+                                    <th>Sección / Campo</th>
+                                    <th>Detalle</th>
+                                    <th>Fecha</th>
+                                    <th style="text-align: center;">Estado</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var o in detalle.Observaciones)
+                                {
+                                    <tr>
+                                        <td><b>@(o.Seccion ?? "General")</b>@(string.IsNullOrWhiteSpace(o.Campo) ? string.Empty : $" / {o.Campo}")</td>
+                                        <td>@o.Descripcion</td>
+                                        <td style="white-space: nowrap;">@o.FechaCreacion.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                                        <td style="text-align: center; white-space: nowrap;">
+                                            <MudChip T="string"
+                                                     Size="Size.Small"
+                                                     Variant="Variant.Outlined"
+                                                     Color="@(o.Resuelta ? Color.Success : Color.Warning)">
+                                                @(o.Resuelta ? "Resuelta" : "Pendiente")
+                                            </MudChip>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </MudSimpleTable>
+                    </div>
+                }
+            </div>
+        }
+    </DialogContent>
+
+    <DialogActions>
+        <div class="d-flex justify-end flex-wrap gap-2 px-2 pb-2">
+            <MudButton Variant="Variant.Outlined"
+                       Color="Color.Warning"
+                       Class="toolbar-btn"
+                       StartIcon="@Icons.Material.Rounded.ReportProblem"
+                       Disabled="@guardando"
+                       OnClick="@(() => EmitirDictamenAsync(ResultadoControlCalidad.Observado))">
+                Observar ficha
+            </MudButton>
+            <MudButton Variant="Variant.Outlined"
+                       Color="Color.Success"
+                       Class="toolbar-btn toolbar-btn-success"
+                       StartIcon="@Icons.Material.Rounded.CheckCircle"
+                       Disabled="@guardando"
+                       OnClick="@(() => EmitirDictamenAsync(ResultadoControlCalidad.Aprobado))">
+                Aprobar ficha
+            </MudButton>
+        </div>
+    </DialogActions>
+</MudDialog>

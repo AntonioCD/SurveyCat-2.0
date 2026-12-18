@@ -21,6 +21,8 @@ namespace SurveyCat.Backend.Data
         public DbSet<EncuestaAutorizada> EncuestasAutorizadas { get; set; }
         public DbSet<Ocupante> Ocupantes { get; set; }
         public DbSet<Ficha> Fichas { get; set; }
+        public DbSet<FichaControlCalidad> FichasControlCalidad { get; set; }
+        public DbSet<FichaObservacionCC> FichasObservacionesCC { get; set; }
         public DbSet<Jornada> Jornadas { get; set; }
         public DbSet<Municipio> Municipios { get; set; }
         public DbSet<Padron> Padron { get; set; }
@@ -90,6 +92,44 @@ namespace SurveyCat.Backend.Data
                 e.HasIndex(x => x.CodEncuesta).IsUnique();
                 e.HasIndex(x => x.JornadaId);
                 e.HasIndex(x => new { x.JornadaId, x.CodEncuesta });
+                e.HasIndex(x => x.TecnicoControlCalidadId);
+                e.HasIndex(x => new { x.TecnicoControlCalidadId, x.JornadaId });
+
+                e.HasOne(x => x.TecnicoControlCalidad)
+                    .WithMany()
+                    .HasForeignKey(x => x.TecnicoControlCalidadId);
+
+                e.HasOne(x => x.AsignadoPor)
+                    .WithMany()
+                    .HasForeignKey(x => x.AsignadoPorId);
+            });
+
+            modelBuilder.Entity<FichaControlCalidad>(e =>
+            {
+                e.HasIndex(x => new { x.FichaId, x.NumeroRonda });
+                e.HasIndex(x => x.TecnicoCCId);
+
+                e.HasOne(x => x.Ficha)
+                    .WithMany(x => x.RevisionesControlCalidad)
+                    .HasForeignKey(x => x.FichaId);
+
+                e.HasOne(x => x.TecnicoCC)
+                    .WithMany()
+                    .HasForeignKey(x => x.TecnicoCCId);
+            });
+
+            modelBuilder.Entity<FichaObservacionCC>(e =>
+            {
+                e.HasIndex(x => new { x.FichaId, x.Resuelta });
+                e.HasIndex(x => x.FichaControlCalidadId);
+
+                e.HasOne(x => x.Ficha)
+                    .WithMany(x => x.ObservacionesControlCalidad)
+                    .HasForeignKey(x => x.FichaId);
+
+                e.HasOne(x => x.FichaControlCalidad)
+                    .WithMany(x => x.Observaciones)
+                    .HasForeignKey(x => x.FichaControlCalidadId);
             });
 
             modelBuilder.Entity<Jornada>(e =>

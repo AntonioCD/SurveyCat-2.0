@@ -22,6 +22,12 @@ namespace SurveyCat.Shared.Enums
         TécnicoCatastral = 3,
 
         [Display(Name = "Digitador")]
-        Digitador = 4
+        Digitador = 4,
+
+        [Display(Name = "Coordinador CC")]
+        CoordinadorCC = 5,
+
+        [Display(Name = "Técnico CC")]
+        TecnicoCC = 6
     }
 }

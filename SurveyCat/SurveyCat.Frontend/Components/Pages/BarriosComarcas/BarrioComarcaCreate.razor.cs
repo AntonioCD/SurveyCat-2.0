@@ -18,6 +18,7 @@ public partial class BarrioComarcaCreate
     private async Task CreateAsync()
     {
         barrioComarca.MunicipioId = MunicipioId;
+        barrioComarca.TipoUnidad = null;
         var responseHttp = await Repository.PostAsync("/api/barriosComarcas", barrioComarca);
         if (responseHttp.Error)
         {

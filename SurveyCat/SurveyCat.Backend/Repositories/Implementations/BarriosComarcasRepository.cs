@@ -90,6 +90,7 @@ public class BarriosComarcasRepository : GenericRepository<BarrioComarca>, IBarr
     {
         var barrioComarca = await _context.BarriosComarcas
              .Include(m => m.Caserios)
+             .ThenInclude(c => c.TipoUnidad)
              .FirstOrDefaultAsync(m => m.Id == id);
 
         if (barrioComarca == null)

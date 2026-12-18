@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿// SurveyCat.Backend/Helpers/FichasSyncHelper.cs
+using Microsoft.EntityFrameworkCore;
 using SurveyCat.Backend.Data;
 using SurveyCat.Shared.DTOs;
 using SurveyCat.Shared.Entities;
@@ -9,6 +10,8 @@ namespace SurveyCat.Backend.Helpers;
 
 public class FichasSyncHelper : IFichasSyncHelper
 {
+    private const int EstadoEnCorreccionId = 816;
+
     private readonly DataContext _context;
     private readonly string _localFolderPath;
 
@@ -50,6 +53,237 @@ public class FichasSyncHelper : IFichasSyncHelper
         {
             WasSuccess = true,
             Result = estados
+        };
+    }
+
+    public async Task<ActionResponse<List<FichaCorreccionBandejaDTO>>> ObtenerMisCorreccionesAsync(string? userId)
+    {
+        if (string.IsNullOrWhiteSpace(userId))
+        {
+            return new ActionResponse<List<FichaCorreccionBandejaDTO>>
+            {
+                WasSuccess = false,
+                Message = "Usuario autenticado no válido."
+            };
+        }
+
+        var encuestadorId = await _context.PersonalEncuestas
+            .AsNoTracking()
+            .Where(p => p.UserId == userId)
+            .Select(p => (int?)p.Id)
+            .FirstOrDefaultAsync();
+
+        if (!encuestadorId.HasValue)
+        {
+            return new ActionResponse<List<FichaCorreccionBandejaDTO>>
+            {
+                WasSuccess = false,
+                Message = "El usuario autenticado no tiene un perfil de encuestador vinculado."
+            };
+        }
+
+        var fichas = await _context.Fichas
+            .AsNoTracking()
+            .Where(f => f.EstadoId == EstadoEnCorreccionId && f.EncuestadorId == encuestadorId.Value)
+            .OrderByDescending(f => f.FechaUltimaRevisionCC ?? f.UpdatedDate ?? f.CreatedDate)
+            .ThenBy(f => f.Id)
+            .Select(f => new FichaCorreccionBandejaDTO
+            {
+                FichaId = f.Id,
+                CodEncuesta = f.CodEncuesta,
+                EstadoId = f.EstadoId,
+                EstadoNombre = f.Estado != null ? f.Estado.Nombre : null,
+                NumeroRondaCc = f.RevisionesControlCalidad != null && f.RevisionesControlCalidad.Any()
+                    ? f.RevisionesControlCalidad.Max(r => r.NumeroRonda)
+                    : 0,
+                PendientesCc = f.ObservacionesControlCalidad != null
+                    ? f.ObservacionesControlCalidad.Count(o => !o.Resuelta)
+                    : 0,
+                FechaUltimaRevisionCc = f.FechaUltimaRevisionCC
+            })
+            .ToListAsync();
+
+        return new ActionResponse<List<FichaCorreccionBandejaDTO>>
+        {
+            WasSuccess = true,
+            Result = fichas
+        };
+    }
+
+    public async Task<ActionResponse<FichaSyncDTO>> ObtenerFichaParaSyncAsync(long fichaId)
+    {
+        if (fichaId <= 0)
+        {
+            return new ActionResponse<FichaSyncDTO>
+            {
+                WasSuccess = false,
+                Message = "El identificador de ficha no es válido."
+            };
+        }
+
+        var ficha = await _context.Fichas
+            .AsNoTracking()
+            .AsSplitQuery()
+            .Include(f => f.Informante)
+            .Include(f => f.Propietarios!).ThenInclude(p => p.Persona)
+            .Include(f => f.Ocupantes!).ThenInclude(o => o.Persona)
+            .Include(f => f.Conflictos)
+            .Include(f => f.DocumentosAnexos!).ThenInclude(d => d.Adjuntos)
+            .FirstOrDefaultAsync(f => f.Id == fichaId);
+
+        if (ficha == null)
+        {
+            return new ActionResponse<FichaSyncDTO>
+            {
+                WasSuccess = false,
+                Message = "Ficha no encontrada."
+            };
+        }
+
+        var dto = new FichaSyncDTO
+        {
+            Id = ficha.Id,
+            CodEncuesta = ficha.CodEncuesta,
+            JornadaId = ficha.JornadaId,
+            TipoSector = ficha.TipoSector,
+            MunicipioId = ficha.MunicipioId,
+            SectorId = ficha.SectorId,
+            BarrioComarcaId = ficha.BarrioComarcaId,
+            CaserioId = ficha.CaserioId,
+            Direccion = ficha.Direccion,
+            Manzana = ficha.Manzana,
+            Lote = ficha.Lote,
+            Piso = ficha.Piso,
+            Apartamento = ficha.Apartamento,
+            CodParcela = ficha.CodParcela,
+            NombreFinca = ficha.NombreFinca,
+            EncuestadorId = ficha.EncuestadorId,
+            CoordinadorId = ficha.CoordinadorId,
+            TecnicoCatastralId = ficha.TecnicoCatastralId,
+            TipoEncuesta = ficha.TipoEncuesta,
+            CodSiscat = ficha.CodSiscat,
+            TipoUso = ficha.TipoUso,
+            DescripcionTipoUso = ficha.DescripcionTipoUso,
+            AreaEstimada = ficha.AreaEstimada,
+            UnidadMedidaId = ficha.UnidadMedidaId,
+            OrigenTierraId = ficha.OrigenTierraId,
+            Servidumbre = ficha.Servidumbre,
+            ServidumbreAguaId = ficha.ServidumbreAguaId,
+            ServidumbrePaseId = ficha.ServidumbrePaseId,
+            ServidumbreOtraId = ficha.ServidumbreOtraId,
+            PresentaConflicto = ficha.PresentaConflicto,
+            FechaEncuesta = (DateTime)ficha.FechaEncuesta!,
+            VerificadoCoordinador = ficha.VerificadoCoordinador,
+            EstadoId = ficha.EstadoId,
+            Observacion = ficha.Observacion,
+            Informante = MapearPersonaSync(ficha.Informante),
+            RelacionInformanteParcelaId = ficha.RelacionInformanteParcelaId,
+            RelacionInformantePropietarioId = ficha.RelacionInformantePropietarioId,
+            Propietarios = ficha.Propietarios?
+                .Select(p => new PropietarioSyncDTO
+                {
+                    Persona = MapearPersonaSync(p.Persona) ?? new PersonaSyncDTO
+                    {
+                        Id = p.PersonaId,
+                        NombreCompleto = string.Empty
+                    },
+                    Perfil = p.Perfil,
+                    EspecificarPerfil = p.EspecificarPerfil,
+                    Hijos = p.Hijos,
+                    Hijas = p.Hijas,
+                    TipoDerecho = p.TipoDerecho,
+                    PresentaDocumento = p.PresentaDocumento,
+                    DocumentoId = p.DocumentoId,
+                    AutorDocumento = p.AutorDocumento,
+                    FechaDocumento = p.FechaDocumento,
+                    AreaTitulada = p.AreaTitulada,
+                    UnidadMedidaId = p.UnidadMedidaId,
+                    FechaAdquisicion = p.FechaAdquisicion,
+                    FechaRegistro = p.FechaRegistro,
+                    Finca = p.Finca,
+                    Tomo = p.Tomo,
+                    Folio = p.Folio,
+                    Asiento = p.Asiento
+                })
+                .ToList() ?? new List<PropietarioSyncDTO>(),
+            Ocupantes = ficha.Ocupantes?
+                .OrderBy(o => o.Item)
+                .Select(o => new OcupanteSyncDTO
+                {
+                    Persona = MapearPersonaSync(o.Persona) ?? new PersonaSyncDTO
+                    {
+                        Id = o.PersonaId,
+                        NombreCompleto = string.Empty
+                    },
+                    TipoOcupanteId = o.TipoOcupanteId,
+                    ParentescoId = o.ParentescoId,
+                    Item = o.Item
+                })
+                .ToList() ?? new List<OcupanteSyncDTO>(),
+            Conflictos = ficha.Conflictos?
+                .Select(c => new ConflictoSyncDTO
+                {
+                    TipoConflictoId = c.TipoConflictoId,
+                    ViaGestionId = c.ViaGestionId,
+                    ConEstado = c.ConEstado,
+                    Descripcion = c.Descripcion
+                })
+                .ToList() ?? new List<ConflictoSyncDTO>(),
+            DocumentosAnexos = ficha.DocumentosAnexos?
+                .Select(d => new DocumentoAnexoSyncDTO
+                {
+                    DocumentoId = d.DocumentoId,
+                    Descripcion = d.Descripcion,
+                    NumeroPaginas = d.NumeroPaginas,
+                    Codigo = d.Codigo,
+                    Adjuntos = d.Adjuntos?
+                        .OrderBy(a => a.ItemPagina)
+                        .Select(a => new AdjuntoSyncDTO
+                        {
+                            ItemPagina = a.ItemPagina,
+                            NombreArchivo = a.NombreArchivo,
+                            ContenidoBase64 = null
+                        })
+                        .ToList() ?? new List<AdjuntoSyncDTO>()
+                })
+                .ToList() ?? new List<DocumentoAnexoSyncDTO>(),
+            SubsanacionesCc = new List<SubsanacionCcSyncDTO>()
+        };
+
+        return new ActionResponse<FichaSyncDTO>
+        {
+            WasSuccess = true,
+            Result = dto
+        };
+    }
+
+    private static PersonaSyncDTO? MapearPersonaSync(Persona? persona)
+    {
+        if (persona == null)
+            return null;
+
+        return new PersonaSyncDTO
+        {
+            Id = persona.Id,
+            TipoPersona = persona.TipoPersona,
+            TipoIdentificacionId = persona.TipoIdentificacionId,
+            Identificacion = persona.Identificacion,
+            PrimerNombre = persona.PrimerNombre,
+            SegundoNombre = persona.SegundoNombre,
+            PrimerApellido = persona.PrimerApellido,
+            SegundoApellido = persona.SegundoApellido,
+            NombreCompleto = persona.NombreCompleto,
+            Genero = persona.Genero,
+            Edad = persona.Edad,
+            EstadoCivilId = persona.EstadoCivilId,
+            ProfesionId = persona.ProfesionId,
+            MunicipioId = persona.MunicipioId,
+            BarrioComarcaId = persona.BarrioComarcaId,
+            CaserioId = persona.CaserioId,
+            Direccion = persona.Direccion,
+            TipoPersonaJuridicaId = persona.TipoPersonaJuridicaId,
+            RegistradaEn = persona.RegistradaEn,
+            FechaRegistro = persona.FechaRegistro
         };
     }
 
@@ -119,8 +353,10 @@ public class FichasSyncHelper : IFichasSyncHelper
                 );
             }
 
-            //Consultar Estado "Enviado"
-            int estadoEnviadoId = await ObtenerEstadoEnviadoIdAsync(dto.EstadoId);
+            // Si la ficha ya existía y estaba en "En Corrección", el reenvío pasa a "Corregido"; en otro caso, a "Enviado"
+            int estadoDestinoId = (fueActualizada && await EsEstadoEnCorreccionAsync(ficha!.EstadoId))
+                ? await ObtenerEstadoIdPorNombreAsync("Corregido", dto.EstadoId)
+                : await ObtenerEstadoEnviadoIdAsync(dto.EstadoId);
 
             // Mapear campos de la Ficha
             ficha.JornadaId = dto.JornadaId;
@@ -158,7 +394,7 @@ public class FichasSyncHelper : IFichasSyncHelper
             ficha.PresentaConflicto = dto.PresentaConflicto || dto.Conflictos.Any();
             ficha.FechaEncuesta = dto.FechaEncuesta;
             ficha.VerificadoCoordinador = dto.VerificadoCoordinador;
-            ficha.EstadoId = estadoEnviadoId;
+            ficha.EstadoId = estadoDestinoId;
             ficha.Observacion = dto.Observacion?.Trim();
 
             ficha.InformanteId = informanteId;
@@ -321,7 +557,17 @@ public class FichasSyncHelper : IFichasSyncHelper
                 }
             }
 
+            // 8. Aplicar subsanaciones de CC (sin borrar observaciones ni alterar Resuelta)
+            await AplicarSubsanacionesCcAsync(ficha.Id, dto.SubsanacionesCc, userId);
+
             await _context.SaveChangesAsync();
+
+            var estadoNombre = await _context.Diccionarios
+                .AsNoTracking()
+                .Where(d => d.Id == ficha.EstadoId)
+                .Select(d => d.Nombre)
+                .FirstOrDefaultAsync();
+
             await transaction.CommitAsync();
 
             return new ActionResponse<FichaSyncResultDTO>
@@ -331,6 +577,8 @@ public class FichasSyncHelper : IFichasSyncHelper
                 {
                     FichaId = ficha.Id,
                     CodEncuesta = ficha.CodEncuesta,
+                    EstadoId = ficha.EstadoId,
+                    EstadoNombre = estadoNombre,
                     FueActualizada = fueActualizada,
                     TotalPropietarios = totalPropietarios,
                     TotalOcupantes = itemOcupante,
@@ -364,6 +612,55 @@ public class FichasSyncHelper : IFichasSyncHelper
             };
         }
     }
+
+    private async Task AplicarSubsanacionesCcAsync(
+        long fichaId,
+        IEnumerable<SubsanacionCcSyncDTO>? subsanaciones,
+        string? userId)
+    {
+        if (fichaId <= 0 || subsanaciones == null)
+            return;
+
+        var notasPorObservacion = subsanaciones
+            .Where(s => s.ObservacionCcId > 0 && !string.IsNullOrWhiteSpace(s.NotaSubsanacion))
+            .GroupBy(s => s.ObservacionCcId)
+            .ToDictionary(
+                g => g.Key,
+                g => TruncarTexto(g.Last().NotaSubsanacion!.Trim(), 1000));
+
+        if (notasPorObservacion.Count == 0)
+            return;
+
+        var ids = notasPorObservacion.Keys.ToList();
+
+        var observaciones = await _context.FichasObservacionesCC
+            .Where(o => o.FichaId == fichaId && ids.Contains(o.Id))
+            .ToListAsync();
+
+        if (observaciones.Count == 0)
+            return;
+
+        var ahora = DateTime.UtcNow;
+
+        foreach (var obs in observaciones)
+        {
+            if (obs.Resuelta)
+                continue;
+
+            if (!notasPorObservacion.TryGetValue(obs.Id, out var nota))
+                continue;
+
+            if (string.Equals(obs.NotaSubsanacion, nota, StringComparison.Ordinal))
+                continue;
+
+            obs.NotaSubsanacion = nota;
+            obs.FechaSubsanacion = ahora;
+            obs.SubsanadaPorId = userId;
+        }
+    }
+
+    private static string TruncarTexto(string valor, int maxLength)
+        => valor.Length <= maxLength ? valor : valor[..maxLength];
 
     /// <summary>
     /// Busca una Persona existente por Identificación normalizada (evitando duplicados por índice único)
@@ -529,21 +826,39 @@ public class FichasSyncHelper : IFichasSyncHelper
         }
     }
 
-    private async Task<int> ObtenerEstadoEnviadoIdAsync(int estadoFallbackId)
+    private async Task<bool> EsEstadoEnCorreccionAsync(int estadoId)
     {
-        var estadoEnviadoId = await _context.Diccionarios
+        if (estadoId <= 0)
+        {
+            return false;
+        }
+
+        return await _context.Diccionarios
             .AsNoTracking()
-            .Where(d => d.Catalogo == "EstadoEncuesta" && d.Nombre == "Enviado")
+            .AnyAsync(d => d.Id == estadoId &&
+                         d.Catalogo == "EstadoEncuesta" &&
+                         d.Nombre == "En Corrección");
+    }
+
+    private async Task<int> ObtenerEstadoIdPorNombreAsync(string nombreEstado, int estadoFallbackId)
+    {
+        var estadoId = await _context.Diccionarios
+            .AsNoTracking()
+            .Where(d => d.Catalogo == "EstadoEncuesta" && d.Nombre == nombreEstado)
             .OrderByDescending(d => d.Activo)
             .Select(d => (int?)d.Id)
             .FirstOrDefaultAsync();
 
-        if (estadoEnviadoId.HasValue && estadoEnviadoId.Value > 0)
+        if (estadoId.HasValue && estadoId.Value > 0)
         {
-            return estadoEnviadoId.Value;
+            return estadoId.Value;
         }
 
-        // Respaldo si el catálogo no tiene "Enviado" en el entorno actual
         return estadoFallbackId > 0 ? estadoFallbackId : 812;
+    }
+
+    private async Task<int> ObtenerEstadoEnviadoIdAsync(int estadoFallbackId)
+    {
+        return await ObtenerEstadoIdPorNombreAsync("Enviado", estadoFallbackId);
     }
 }

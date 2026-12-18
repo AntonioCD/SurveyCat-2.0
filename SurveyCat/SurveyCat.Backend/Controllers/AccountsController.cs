@@ -26,6 +26,12 @@ public class AccountsController : ControllerBase
         _configuration = configuration;
     }
 
+    [HttpGet("combo")]
+    public async Task<IActionResult> GetComboAsync()
+    {
+        return Ok(await _usersUnitOfWork.GetComboAsync());
+    }
+
     [HttpGet("paginated")]
     public async Task<IActionResult> GetAsync([FromQuery] PaginationDTO pagination)
     {
@@ -71,34 +77,6 @@ public class AccountsController : ControllerBase
 
         return NoContent();
     }
-
-    //[HttpPut]
-    //[Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-    //public async Task<IActionResult> PutAsync(User user)
-    //{
-    //    try
-    //    {
-    //        var currentUser = await _usersUnitOfWork.GetUserAsync(User.Identity!.Name!);
-    //        if (currentUser == null)
-    //        {
-    //            return NotFound();
-    //        }
-
-    //        currentUser.Activo = user.Activo;
-
-    //        var result = await _usersUnitOfWork.UpdateUserAsync(currentUser);
-    //        if (result.Succeeded)
-    //        {
-    //            return Ok(BuildToken(currentUser));
-    //        }
-
-    //        return BadRequest(result.Errors.FirstOrDefault());
-    //    }
-    //    catch (Exception ex)
-    //    {
-    //        return BadRequest(ex.Message);
-    //    }
-    //}
 
     [HttpPut]
     [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
@@ -179,13 +157,27 @@ public class AccountsController : ControllerBase
 
     private TokenDTO BuildToken(User user)
     {
+        //var claims = new List<Claim>
+        //    {
+        //        new(ClaimTypes.Name, user.UserName!),
+        //        new(ClaimTypes.Role, user.PersonalEncuesta!.TipoRol.ToString()),
+        //        new("PrimerNombre", user.PersonalEncuesta.Persona!.PrimerNombre ?? user.PersonalEncuesta.Persona.NombreCompleto)
+        //        //new("Identificacion", user.PersonalEncuesta.Persona!.Identificacion!),
+        //    };
+
         var claims = new List<Claim>
-            {
-                new(ClaimTypes.Name, user.UserName!),
-                new(ClaimTypes.Role, user.PersonalEncuesta!.TipoRol.ToString()),
-                new("PrimerNombre", user.PersonalEncuesta.Persona!.PrimerNombre ?? user.PersonalEncuesta.Persona.NombreCompleto)
-                //new("Identificacion", user.PersonalEncuesta.Persona!.Identificacion!),
-            };
+    {
+        new(ClaimTypes.Name, user.UserName!),
+        new(ClaimTypes.NameIdentifier, user.Id),
+        new("PrimerNombre", user.PersonalEncuesta?.Persona?.PrimerNombre ?? user.PersonalEncuesta?.Persona?.NombreCompleto ?? user.UserName!)
+    };
+
+        if (user.PersonalEncuesta != null)
+        {
+            claims.Add(new Claim(ClaimTypes.Role, user.PersonalEncuesta.TipoRol.ToString()));
+            claims.Add(new Claim("PersonalEncuestaId", user.PersonalEncuesta.Id.ToString()));
+            claims.Add(new Claim("TipoRol", ((int)user.PersonalEncuesta.TipoRol).ToString()));
+        }
 
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["jwtKey"]!));
         var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
