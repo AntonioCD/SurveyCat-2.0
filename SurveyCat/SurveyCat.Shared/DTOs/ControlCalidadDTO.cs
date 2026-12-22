@@ -58,6 +58,7 @@ public class ResolverObservacionesCCDto
 {
     public long FichaId { get; set; }
     public List<long>? ObservacionIds { get; set; }
+    public bool Resuelta { get; set; } = true;
 }
 
 public class ObservacionCCItemDto

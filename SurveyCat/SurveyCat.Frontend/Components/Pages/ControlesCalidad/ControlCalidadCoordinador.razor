@@ -161,7 +161,10 @@
             </MudItem>
 
             <MudItem xs="6" sm="3" md="3">
-                <MudSwitch @bind-Value="pasarAEnControlCalidad"
+                <MudSwitch Value="@pasarAEnControlCalidad"
+                           ValueChanged="@((bool _) => { })"
+                           Disabled="true"
+                           ReadOnly="true"
                            Label="Pasar a En CC"
                            Color="Color.Primary" />
             </MudItem>
@@ -170,11 +173,10 @@
                 <MudButton Variant="Variant.Filled"
                            Color="Color.Primary"
                            StartIcon="@Icons.Material.Rounded.AssignmentInd"
-                           Disabled="@(asignando || string.IsNullOrWhiteSpace(tecnicoDestinoId) || seleccionadas.Count == 0)"
+                           Disabled="@(asignando || string.IsNullOrWhiteSpace(tecnicoDestinoId) || seleccionadasAsignablesCount == 0)"
                            OnClick="AsignarLoteAsync">
-                    Asignar (@seleccionadas.Count)
+                    Asignar (@seleccionadasAsignablesCount)
                 </MudButton>
-
             </MudItem>
         </MudGrid>
     </MudPaper>
@@ -199,16 +201,30 @@
                 <MudTh>Última Revisión</MudTh>
             </HeaderContent>
             <RowTemplate>
-                <MudTd DataLabel="Cod. Encuesta"><b>@context.CodEncuesta</b></MudTd>
-                <MudTd DataLabel="Jornada">@(context.CodJornada ?? context.JornadaId.ToString())</MudTd>
+                @{
+                    var aprobada = EstaAprobada(context);
+                }
+                <MudTd DataLabel="Cod. Encuesta" Style="@(aprobada ? "opacity: 0.65;" : null)">
+                    <b>@context.CodEncuesta</b>
+                </MudTd>
+                <MudTd DataLabel="Jornada" Style="@(aprobada ? "opacity: 0.65;" : null)">
+                    @(context.CodJornada ?? context.JornadaId.ToString())
+                </MudTd>
                 <MudTd DataLabel="Estado">
-                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined">
+                    <MudChip T="string"
+                             Size="Size.Small"
+                             Color="@(aprobada ? Color.Success : Color.Default)"
+                             Variant="@(aprobada ? Variant.Filled : Variant.Outlined)">
                         @(context.EstadoNombre ?? context.EstadoId.ToString())
                     </MudChip>
                 </MudTd>
-                <MudTd DataLabel="Técnico CC">@(context.TecnicoCCNombre ?? "Sin asignar")</MudTd>
-                <MudTd DataLabel="Ronda">@context.NumeroRondaActual</MudTd>
-                <MudTd DataLabel="Obs. Pend.">
+                <MudTd DataLabel="Técnico CC" Style="@(aprobada ? "opacity: 0.65;" : null)">
+                    @(context.TecnicoCCNombre ?? "Sin asignar")
+                </MudTd>
+                <MudTd DataLabel="Ronda" Style="@(aprobada ? "opacity: 0.65;" : null)">
+                    @context.NumeroRondaActual
+                </MudTd>
+                <MudTd DataLabel="Obs. Pend." Style="@(aprobada ? "opacity: 0.65;" : null)">
                     @if (context.ObservacionesPendientes > 0)
                     {
                         <MudChip T="string" Size="Size.Small" Color="Color.Warning">
@@ -220,7 +236,7 @@
                         <span>0</span>
                     }
                 </MudTd>
-                <MudTd DataLabel="Última Revisión">
+                <MudTd DataLabel="Última Revisión" Style="@(aprobada ? "opacity: 0.65;" : null)">
                     @(context.FechaUltimaRevisionCC?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ?? "-")
                 </MudTd>
             </RowTemplate>

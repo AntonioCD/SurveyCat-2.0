@@ -29,12 +29,14 @@ public partial class ControlCalidadCoordinador
 
     private string tecnicoDestinoId = string.Empty;
     private int? cantidadLote = 25;
-    private bool pasarAEnControlCalidad = false;
+    private readonly bool pasarAEnControlCalidad = true;
 
     private int pagina = 1;
     private const int pageSize = 25;
     private bool cargando = true;
     private bool asignando = false;
+
+    private int seleccionadasAsignablesCount => seleccionadas.Count(x => !EstaAprobada(x));
 
     protected override async Task OnInitializedAsync()
     {
@@ -45,6 +47,12 @@ public partial class ControlCalidadCoordinador
     private static string ObtenerNombreTecnico(UsuarioComboDTO tec)
     {
         return string.IsNullOrWhiteSpace(tec.NombreCompleto) ? tec.Id : tec.NombreCompleto;
+    }
+
+    private static bool EstaAprobada(FichaBandejaCCDto item)
+    {
+        return !string.IsNullOrWhiteSpace(item.EstadoNombre) &&
+               item.EstadoNombre.Contains("aprob", StringComparison.OrdinalIgnoreCase);
     }
 
     private async Task CargarCatalogosAsync()
@@ -113,10 +121,14 @@ public partial class ControlCalidadCoordinador
         {
             Snackbar.Add(await response.GetErrorMessageAsync() ?? "Error al cargar la bandeja.", Severity.Error);
             fichas = new();
+            seleccionadas.Clear();
             return;
         }
 
         fichas = response.Response ?? new();
+        seleccionadas = seleccionadas
+            .Where(s => !EstaAprobada(s) && fichas.Any(f => f.FichaId == s.FichaId))
+            .ToHashSet();
     }
 
     private async Task CargarCargaTecnicosAsync()
@@ -190,9 +202,11 @@ public partial class ControlCalidadCoordinador
 
     private async Task AsignarLoteAsync()
     {
-        if (seleccionadas.Count == 0)
+        var fichasAsignables = seleccionadas.Where(x => !EstaAprobada(x)).ToList();
+
+        if (fichasAsignables.Count == 0)
         {
-            Snackbar.Add("Seleccione al menos una encuesta en la tabla.", Severity.Warning);
+            Snackbar.Add("Seleccione al menos una encuesta que no esté aprobada.", Severity.Warning);
             return;
         }
 
@@ -208,10 +222,10 @@ public partial class ControlCalidadCoordinador
             var request = new AsignarLoteCCRequestDto
             {
                 TecnicoCCId = tecnicoDestinoId,
-                FichaIds = seleccionadas.Select(x => x.FichaId).ToList(),
+                FichaIds = fichasAsignables.Select(x => x.FichaId).ToList(),
                 JornadaId = filtroJornadaId,
                 EstadoId = filtroEstadoId,
-                CantidadMaxima = seleccionadas.Count,
+                CantidadMaxima = fichasAsignables.Count,
                 PasarAEnControlCalidad = pasarAEnControlCalidad
             };
 

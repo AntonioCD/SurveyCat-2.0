@@ -34,8 +34,38 @@ public partial class ControlCalidadRevision
     private string nuevaDescripcion = string.Empty;
     private string? observacionGeneral;
     private List<CrearObservacionCCDto> observacionesBorrador = new();
+    private HashSet<long> observacionesEnProceso = new();
 
     private bool modalObservacionesAbierto = false;
+
+    private bool estaFichaAprobada
+    {
+        get
+        {
+            if (detalle?.Ficha == null)
+                return false;
+
+            var estadoNombre = detalle.Ficha.Estado?.Nombre;
+            if (!string.IsNullOrWhiteSpace(estadoNombre) &&
+                estadoNombre.Contains("aprob", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+
+            var itemBandeja = misFichas.FirstOrDefault(x => x.FichaId == detalle.FichaId);
+            if (!string.IsNullOrWhiteSpace(itemBandeja?.EstadoNombre) &&
+                itemBandeja.EstadoNombre.Contains("aprob", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+
+            var ultimaRonda = detalle.Rondas
+                .OrderByDescending(r => r.NumeroRonda)
+                .FirstOrDefault();
+
+            return ultimaRonda?.Resultado == ResultadoControlCalidad.Aprobado;
+        }
+    }
 
     private readonly DialogOptions modalOptions = new()
     {
@@ -63,10 +93,10 @@ public partial class ControlCalidadRevision
         var urlCompleta = string.IsNullOrWhiteSpace(apiBaseUrl) ? $"/{rutaLimpia}" : $"{apiBaseUrl}/{rutaLimpia}";
 
         var parameters = new DialogParameters
-    {
-        { "DocumentoUrl", urlCompleta },
-        { "NombreArchivo", adjunto.NombreArchivo }
-    };
+        {
+            { "DocumentoUrl", urlCompleta },
+            { "NombreArchivo", adjunto.NombreArchivo }
+        };
 
         var options = new DialogOptions
         {
@@ -193,6 +223,9 @@ public partial class ControlCalidadRevision
         if (detalle == null)
             return;
 
+        if (estaFichaAprobada)
+            observacionesBorrador.Clear();
+
         modalObservacionesAbierto = true;
         StateHasChanged();
         await Task.Yield();
@@ -206,6 +239,12 @@ public partial class ControlCalidadRevision
 
     private void AgregarObservacionBorrador()
     {
+        if (estaFichaAprobada)
+        {
+            Snackbar.Add("La ficha ya está aprobada y no admite nuevas observaciones.", Severity.Info);
+            return;
+        }
+
         if (string.IsNullOrWhiteSpace(nuevaDescripcion))
         {
             Snackbar.Add("Escribe el detalle de la observación antes de agregar.", Severity.Warning);
@@ -229,10 +268,60 @@ public partial class ControlCalidadRevision
             observacionesBorrador.RemoveAt(index);
     }
 
+    private async Task AlternarResolucionObservacionAsync(ObservacionCCItemDto observacion)
+    {
+        if (detalle == null || observacion.Id <= 0)
+            return;
+
+        if (estaFichaAprobada)
+        {
+            Snackbar.Add("La ficha ya está aprobada; no se pueden modificar observaciones.", Severity.Info);
+            return;
+        }
+
+        var nuevoEstadoResuelta = !observacion.Resuelta;
+        observacionesEnProceso.Add(observacion.Id);
+        try
+        {
+            var payload = new ResolverObservacionesCCDto
+            {
+                FichaId = detalle.FichaId,
+                ObservacionIds = new List<long> { observacion.Id },
+                Resuelta = nuevoEstadoResuelta
+            };
+
+            var response = await Repository.PostAsync<ResolverObservacionesCCDto, int>(
+                $"{BaseApiUrl}/resolver-observaciones",
+                payload);
+            if (response.Error)
+            {
+                Snackbar.Add(await response.GetErrorMessageAsync() ?? "No se pudo actualizar el estado de la observación.", Severity.Error);
+                return;
+            }
+
+            observacion.Resuelta = nuevoEstadoResuelta;
+            observacion.FechaResolucion = nuevoEstadoResuelta ? DateTime.UtcNow : null;
+
+            Snackbar.Add(
+                nuevoEstadoResuelta ? "Observación marcada como Resuelta." : "Observación devuelta a Pendiente.",
+                Severity.Success);
+        }
+        finally
+        {
+            observacionesEnProceso.Remove(observacion.Id);
+        }
+    }
+
     private async Task EmitirDictamenAsync(ResultadoControlCalidad resultado)
     {
         if (detalle == null)
             return;
+
+        if (estaFichaAprobada)
+        {
+            Snackbar.Add("La ficha ya está aprobada y no admite un nuevo dictamen.", Severity.Info);
+            return;
+        }
 
         if (!string.IsNullOrWhiteSpace(nuevaDescripcion) && observacionesBorrador.Count == 0)
         {
@@ -245,6 +334,22 @@ public partial class ControlCalidadRevision
         {
             Snackbar.Add("Debes agregar al menos una observación o una observación general para observar la ficha.", Severity.Warning);
             return;
+        }
+
+        if (resultado == ResultadoControlCalidad.Aprobado)
+        {
+            var pendientesCount = detalle.Observaciones.Count(o => !o.Resuelta);
+            if (pendientesCount > 0)
+            {
+                Snackbar.Add($"No se puede aprobar la ficha: aún hay {pendientesCount} observación(es) en estado Pendiente.", Severity.Warning);
+                return;
+            }
+
+            if (observacionesBorrador.Count > 0)
+            {
+                Snackbar.Add("No se puede aprobar la ficha mientras existan observaciones borrador sin dictaminar.", Severity.Warning);
+                return;
+            }
         }
 
         guardando = true;

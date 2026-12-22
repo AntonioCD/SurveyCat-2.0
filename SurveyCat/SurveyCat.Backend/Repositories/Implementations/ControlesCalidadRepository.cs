@@ -118,6 +118,48 @@ public class ControlesCalidadRepository : IControlesCalidadRepository
         return agrupado;
     }
 
+    //public async Task<int> AsignarLoteAsync(AsignarLoteCCRequestDto request, string asignadoPorId)
+    //{
+    //    if (string.IsNullOrWhiteSpace(request.TecnicoCCId))
+    //        return 0;
+
+    //    var estados = await _ccHelper.ObtenerEstadosAsync();
+    //    var ahora = DateTime.UtcNow;
+
+    //    IQueryable<Ficha> query = _context.Fichas;
+
+    //    if (request.FichaIds is { Count: > 0 })
+    //    {
+    //        query = query.Where(f => request.FichaIds.Contains(f.Id));
+    //    }
+    //    else
+    //    {
+    //        if (request.JornadaId.HasValue && request.JornadaId.Value > 0)
+    //            query = query.Where(f => f.JornadaId == request.JornadaId.Value);
+
+    //        if (request.EstadoId.HasValue && request.EstadoId.Value > 0)
+    //            query = query.Where(f => f.EstadoId == request.EstadoId.Value);
+    //        else
+    //            query = query.Where(f => f.EstadoId == estados.Enviado && f.TecnicoControlCalidadId == null);
+
+    //        if (request.CantidadMaxima.HasValue && request.CantidadMaxima.Value > 0)
+    //            query = query.OrderBy(f => f.Id).Take(request.CantidadMaxima.Value);
+    //    }
+
+    //    var fichas = await query.ToListAsync();
+    //    foreach (var ficha in fichas)
+    //    {
+    //        ficha.TecnicoControlCalidadId = request.TecnicoCCId;
+    //        ficha.AsignadoPorId = asignadoPorId;
+    //        ficha.FechaAsignacionCC = ahora;
+
+    //        if (request.PasarAEnControlCalidad)
+    //            ficha.EstadoId = estados.EnControlCalidad;
+    //    }
+
+    //    return await _context.SaveChangesAsync();
+    //}
+
     public async Task<int> AsignarLoteAsync(AsignarLoteCCRequestDto request, string asignadoPorId)
     {
         if (string.IsNullOrWhiteSpace(request.TecnicoCCId))
@@ -126,11 +168,13 @@ public class ControlesCalidadRepository : IControlesCalidadRepository
         var estados = await _ccHelper.ObtenerEstadosAsync();
         var ahora = DateTime.UtcNow;
 
-        IQueryable<Ficha> query = _context.Fichas;
+        IQueryable<Ficha> query = _context.Fichas
+            .Where(f => f.EstadoId != estados.Aprobado);
 
         if (request.FichaIds is { Count: > 0 })
         {
-            query = query.Where(f => request.FichaIds.Contains(f.Id));
+            var idsValidos = request.FichaIds.Distinct().ToList();
+            query = query.Where(f => idsValidos.Contains(f.Id));
         }
         else
         {
@@ -138,26 +182,44 @@ public class ControlesCalidadRepository : IControlesCalidadRepository
                 query = query.Where(f => f.JornadaId == request.JornadaId.Value);
 
             if (request.EstadoId.HasValue && request.EstadoId.Value > 0)
+            {
+                if (request.EstadoId.Value == estados.Aprobado)
+                    return 0;
+
                 query = query.Where(f => f.EstadoId == request.EstadoId.Value);
+            }
             else
+            {
                 query = query.Where(f => f.EstadoId == estados.Enviado && f.TecnicoControlCalidadId == null);
+            }
 
             if (request.CantidadMaxima.HasValue && request.CantidadMaxima.Value > 0)
                 query = query.OrderBy(f => f.Id).Take(request.CantidadMaxima.Value);
         }
 
         var fichas = await query.ToListAsync();
+        var actualizadas = 0;
+
         foreach (var ficha in fichas)
         {
+            if (ficha.EstadoId == estados.Aprobado)
+                continue;
+
             ficha.TecnicoControlCalidadId = request.TecnicoCCId;
             ficha.AsignadoPorId = asignadoPorId;
             ficha.FechaAsignacionCC = ahora;
 
             if (request.PasarAEnControlCalidad)
                 ficha.EstadoId = estados.EnControlCalidad;
+
+            actualizadas++;
         }
 
-        return await _context.SaveChangesAsync();
+        if (actualizadas == 0)
+            return 0;
+
+        await _context.SaveChangesAsync();
+        return actualizadas;
     }
 
     public async Task<IEnumerable<FichaBandejaCCDto>> GetMisFichasAsync(
@@ -296,6 +358,8 @@ public class ControlesCalidadRepository : IControlesCalidadRepository
                         Seccion = o.Seccion,
                         Campo = o.Campo,
                         Descripcion = o.Descripcion,
+                        NotaSubsanacion = o.NotaSubsanacion,
+                        FechaSubsanacion = o.FechaSubsanacion,
                         Resuelta = o.Resuelta,
                         FechaCreacion = o.FechaCreacion,
                         FechaResolucion = o.FechaResolucion
@@ -333,6 +397,19 @@ public class ControlesCalidadRepository : IControlesCalidadRepository
                 WasSuccess = false,
                 Message = "Para observar una ficha debes registrar al menos una observación o una observación general."
             };
+        }
+
+        if (dto.Resultado == ResultadoControlCalidad.Aprobado)
+        {
+            var pendientesCount = ficha.ObservacionesControlCalidad?.Count(o => !o.Resuelta) ?? 0;
+            if (pendientesCount > 0)
+            {
+                return new ActionResponse<DetalleFichaCCDto>
+                {
+                    WasSuccess = false,
+                    Message = $"No se puede aprobar la ficha: aún hay {pendientesCount} observación(es) pendientes de resolver."
+                };
+            }
         }
 
         var estados = await _ccHelper.ObtenerEstadosAsync();
@@ -375,16 +452,6 @@ public class ControlesCalidadRepository : IControlesCalidadRepository
         }
         else if (dto.Resultado == ResultadoControlCalidad.Aprobado)
         {
-            if (ficha.ObservacionesControlCalidad != null)
-            {
-                foreach (var pendiente in ficha.ObservacionesControlCalidad.Where(o => !o.Resuelta))
-                {
-                    pendiente.Resuelta = true;
-                    pendiente.FechaResolucion = ahora;
-                    pendiente.ResueltaPorId = tecnicoCCId;
-                }
-            }
-
             ficha.EstadoId = estados.Aprobado;
         }
 
@@ -404,19 +471,29 @@ public class ControlesCalidadRepository : IControlesCalidadRepository
     public async Task<ActionResponse<int>> ResolverObservacionesAsync(ResolverObservacionesCCDto dto, string usuarioId)
     {
         var query = _context.FichasObservacionesCC
-            .Where(o => o.FichaId == dto.FichaId && !o.Resuelta);
+            .Where(o => o.FichaId == dto.FichaId);
 
         if (dto.ObservacionIds is { Count: > 0 })
             query = query.Where(o => dto.ObservacionIds.Contains(o.Id));
+        else
+            query = query.Where(o => !o.Resuelta);
 
-        var pendientes = await query.ToListAsync();
+        var objetivos = await query.ToListAsync();
         var ahora = DateTime.UtcNow;
 
-        foreach (var obs in pendientes)
+        foreach (var obs in objetivos)
         {
-            obs.Resuelta = true;
-            obs.FechaResolucion = ahora;
-            obs.ResueltaPorId = usuarioId;
+            obs.Resuelta = dto.Resuelta;
+            if (dto.Resuelta)
+            {
+                obs.FechaResolucion = ahora;
+                obs.ResueltaPorId = usuarioId;
+            }
+            else
+            {
+                obs.FechaResolucion = null;
+                obs.ResueltaPorId = null;
+            }
         }
 
         await _context.SaveChangesAsync();
@@ -424,7 +501,7 @@ public class ControlesCalidadRepository : IControlesCalidadRepository
         return new ActionResponse<int>
         {
             WasSuccess = true,
-            Result = pendientes.Count
+            Result = objetivos.Count
         };
     }
 }
