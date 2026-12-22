@@ -51,7 +51,7 @@
     </AuthorizeView>
 
     <!-- Sección: Control de Calidad -->
-    <AuthorizeView Roles="Administrador,CoordinadorCC,TecnicoCC">
+    <AuthorizeView Roles="CoordinadorCC,TecnicoCC">
         <Authorized>
             <div class="sc-nav-section">CONTROL DE CALIDAD</div>
 
@@ -59,7 +59,7 @@
                          Icon="@Icons.Material.Rounded.FactCheck"
                          Expanded="true"
                          Class="sc-nav-group mb-1">
-                <AuthorizeView Roles="Administrador,CoordinadorCC" Context="coordContext">
+                <AuthorizeView Roles="CoordinadorCC" Context="coordContext">
                     <Authorized>
                         <MudNavLink Href="control-calidad/coordinador"
                                     Match="NavLinkMatch.Prefix"
