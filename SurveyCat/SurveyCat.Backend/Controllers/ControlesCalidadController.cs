@@ -118,4 +118,18 @@ public class ControlesCalidadController : ControllerBase
 
         return Ok(response.Result);
     }
+
+    [HttpPut("observaciones")] 
+    public async Task<IActionResult> EditarObservacionAsync([FromBody] EditarObservacionCCDto dto)
+    {
+        var userId = await GetCurrentUserIdAsync();
+        if (string.IsNullOrEmpty(userId))
+            return Unauthorized();
+
+        var response = await _ccUnitOfWork.EditarObservacionAsync(dto, userId);
+        if (!response.WasSuccess)
+            return BadRequest(response.Message);
+
+        return Ok(response.Result);
+    }
 }

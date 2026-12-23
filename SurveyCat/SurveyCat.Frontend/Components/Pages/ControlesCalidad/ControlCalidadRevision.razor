@@ -870,15 +870,54 @@
                                 @foreach (var o in detalle.Observaciones)
                                 {
                                     var actualizandoObs = observacionesEnProceso.Contains(o.Id);
+                                    var editandoEsta = observacionEditandoId == o.Id;
                                     <tr>
                                         <td>
-                                            <b>@(o.Seccion ?? "General")</b>
-                                            @if (!string.IsNullOrWhiteSpace(o.Campo))
+                                            @if (editandoEsta)
                                             {
-                                                <div class="text-caption" style="opacity: 0.8;">/ @o.Campo</div>
+                                                <MudSelect T="string"
+                                                           @bind-Value="editSeccion"
+                                                           Variant="Variant.Outlined"
+                                                           Margin="Margin.Dense"
+                                                           Class="cc-campo-sin-margen mb-1">
+                                                    <MudSelectItem T="string" Value="@("Datos Generales")">Datos Generales</MudSelectItem>
+                                                    <MudSelectItem T="string" Value="@("Ubicación")">Ubicación</MudSelectItem>
+                                                    <MudSelectItem T="string" Value="@("Propietarios")">Propietarios</MudSelectItem>
+                                                    <MudSelectItem T="string" Value="@("Ocupantes")">Ocupantes</MudSelectItem>
+                                                    <MudSelectItem T="string" Value="@("Conflictos")">Conflictos</MudSelectItem>
+                                                    <MudSelectItem T="string" Value="@("Anexos")">Anexos</MudSelectItem>
+                                                </MudSelect>
+                                                <MudTextField T="string"
+                                                              @bind-Value="editCampo"
+                                                              Placeholder="Campo (opcional)"
+                                                              Variant="Variant.Outlined"
+                                                              Margin="Margin.Dense"
+                                                              Class="cc-campo-sin-margen" />
+                                            }
+                                            else
+                                            {
+                                                <b>@(o.Seccion ?? "General")</b>
+                                                @if (!string.IsNullOrWhiteSpace(o.Campo))
+                                                {
+                                                    <div class="text-caption" style="opacity: 0.8;">/ @o.Campo</div>
+                                                }
                                             }
                                         </td>
-                                        <td class="cc-parrafo">@o.Descripcion</td>
+                                        <td class="cc-parrafo">
+                                            @if (editandoEsta)
+                                            {
+                                                <MudTextField T="string"
+                                                              @bind-Value="editDescripcion"
+                                                              Lines="2"
+                                                              Variant="Variant.Outlined"
+                                                              Margin="Margin.Dense"
+                                                              Class="cc-campo-sin-margen" />
+                                            }
+                                            else
+                                            {
+                                                @o.Descripcion
+                                            }
+                                        </td>
                                         <td>
                                             @if (!string.IsNullOrWhiteSpace(o.NotaSubsanacion))
                                             {
@@ -909,15 +948,45 @@
                                             {
                                                 <MudText Typo="Typo.caption" Color="Color.Secondary">Bloqueada</MudText>
                                             }
+                                            else if (editandoEsta)
+                                            {
+                                                <MudTooltip Text="Guardar observación" Arrow="true">
+                                                    <MudIconButton Icon="@Icons.Material.Rounded.Save"
+                                                                   Variant="Variant.Text"
+                                                                   Color="Color.Primary"
+                                                                   Size="Size.Small"
+                                                                   Class="accion-btn"
+                                                                   Disabled="@(guardando || actualizandoObs)"
+                                                                   OnClick="@(() => GuardarEdicionObservacionAsync(o))" />
+                                                </MudTooltip>
+                                                <MudTooltip Text="Cancelar edición" Arrow="true">
+                                                    <MudIconButton Icon="@Icons.Material.Rounded.Close"
+                                                                   Variant="Variant.Text"
+                                                                   Color="Color.Default"
+                                                                   Size="Size.Small"
+                                                                   Class="accion-btn"
+                                                                   Disabled="@(guardando || actualizandoObs)"
+                                                                   OnClick="CancelarEdicionObservacion" />
+                                                </MudTooltip>
+                                            }
                                             else
                                             {
+                                                <MudTooltip Text="Editar observación" Arrow="true">
+                                                    <MudIconButton Icon="@Icons.Material.Rounded.Edit"
+                                                                   Variant="Variant.Text"
+                                                                   Color="Color.Primary"
+                                                                   Size="Size.Small"
+                                                                   Class="accion-btn"
+                                                                   Disabled="@(guardando || actualizandoObs || observacionEditandoId.HasValue)"
+                                                                   OnClick="@(() => IniciarEdicionObservacion(o))" />
+                                                </MudTooltip>
                                                 <MudTooltip Text="@(o.Resuelta ? "Marcar como Pendiente" : "Marcar como Resuelta")" Arrow="true">
                                                     <MudIconButton Icon="@(o.Resuelta? Icons.Material.Rounded.Undo : Icons.Material.Rounded.CheckCircleOutline)"
                                                                    Variant="Variant.Text"
                                                                    Color="@(o.Resuelta ? Color.Warning : Color.Success)"
                                                                    Size="Size.Small"
                                                                    Class="accion-btn"
-                                                                   Disabled="@(guardando || actualizandoObs)"
+                                                                   Disabled="@(guardando || actualizandoObs || observacionEditandoId.HasValue)"
                                                                    OnClick="@(() => AlternarResolucionObservacionAsync(o))" />
                                                 </MudTooltip>
                                             }

@@ -99,3 +99,12 @@ public class DetalleFichaCCDto
     public List<RondaCCItemDto> Rondas { get; set; } = new();
     public List<ObservacionCCItemDto> Observaciones { get; set; } = new();
 }
+
+public class EditarObservacionCCDto
+{
+    public long FichaId { get; set; }
+    public long ObservacionId { get; set; }
+    public string? Seccion { get; set; }
+    public string? Campo { get; set; }
+    public string Descripcion { get; set; } = string.Empty;
+}

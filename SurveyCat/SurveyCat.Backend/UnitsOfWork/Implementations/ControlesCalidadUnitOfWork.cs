@@ -45,4 +45,7 @@ public class ControlesCalidadUnitOfWork : IControlesCalidadUnitOfWork
 
     public Task<ActionResponse<int>> ResolverObservacionesAsync(ResolverObservacionesCCDto dto, string usuarioId) =>
         _ccRepository.ResolverObservacionesAsync(dto, usuarioId);
+
+    public Task<ActionResponse<ObservacionCCItemDto>> EditarObservacionAsync(EditarObservacionCCDto dto, string usuarioId) =>
+        _ccRepository.EditarObservacionAsync(dto, usuarioId);
 }

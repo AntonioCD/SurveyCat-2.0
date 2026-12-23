@@ -29,4 +29,6 @@ public interface IControlesCalidadUnitOfWork
     Task<ActionResponse<DetalleFichaCCDto>> RegistrarDictamenAsync(RegistrarDictamenCCDto dto, string tecnicoCCId);
 
     Task<ActionResponse<int>> ResolverObservacionesAsync(ResolverObservacionesCCDto dto, string usuarioId);
+
+    Task<ActionResponse<ObservacionCCItemDto>> EditarObservacionAsync(EditarObservacionCCDto dto, string usuarioId);
 }

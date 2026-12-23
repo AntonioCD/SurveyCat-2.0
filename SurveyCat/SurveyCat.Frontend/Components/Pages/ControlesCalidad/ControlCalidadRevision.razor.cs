@@ -36,6 +36,11 @@ public partial class ControlCalidadRevision
     private List<CrearObservacionCCDto> observacionesBorrador = new();
     private HashSet<long> observacionesEnProceso = new();
 
+    private long? observacionEditandoId;
+    private string? editSeccion;
+    private string? editCampo;
+    private string editDescripcion = string.Empty;
+
     private bool modalObservacionesAbierto = false;
 
     private bool estaFichaAprobada
@@ -84,6 +89,80 @@ public partial class ControlCalidadRevision
     {
         await CargarCatalogosAsync();
         await RecargarTodoAsync();
+    }
+
+    private void IniciarEdicionObservacion(ObservacionCCItemDto observacion)
+    {
+        if (estaFichaAprobada)
+        {
+            Snackbar.Add("La ficha ya está aprobada; no se pueden editar observaciones.", Severity.Info);
+            return;
+        }
+
+        observacionEditandoId = observacion.Id;
+        editSeccion = string.IsNullOrWhiteSpace(observacion.Seccion) ? "Datos Generales" : observacion.Seccion;
+        editCampo = observacion.Campo;
+        editDescripcion = observacion.Descripcion;
+    }
+
+    private void CancelarEdicionObservacion()
+    {
+        observacionEditandoId = null;
+        editSeccion = null;
+        editCampo = null;
+        editDescripcion = string.Empty;
+    }
+
+    private async Task GuardarEdicionObservacionAsync(ObservacionCCItemDto observacion)
+    {
+        if (detalle == null || observacion.Id <= 0)
+            return;
+
+        if (estaFichaAprobada)
+        {
+            Snackbar.Add("La ficha ya está aprobada; no se pueden editar observaciones.", Severity.Info);
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(editDescripcion))
+        {
+            Snackbar.Add("El detalle de la observación no puede estar vacío.", Severity.Warning);
+            return;
+        }
+
+        observacionesEnProceso.Add(observacion.Id);
+        try
+        {
+            var payload = new EditarObservacionCCDto
+            {
+                FichaId = detalle.FichaId,
+                ObservacionId = observacion.Id,
+                Seccion = string.IsNullOrWhiteSpace(editSeccion) ? null : editSeccion.Trim(),
+                Campo = string.IsNullOrWhiteSpace(editCampo) ? null : editCampo.Trim(),
+                Descripcion = editDescripcion.Trim()
+            };
+
+            var response = await Repository.PutAsync<EditarObservacionCCDto, ObservacionCCItemDto>(
+                $"{BaseApiUrl}/observaciones",
+                payload);
+
+            if (response.Error)
+            {
+                Snackbar.Add(await response.GetErrorMessageAsync() ?? "No se pudo actualizar la observación.", Severity.Error);
+                return;
+            }
+
+            observacion.Seccion = payload.Seccion;
+            observacion.Campo = payload.Campo;
+            observacion.Descripcion = payload.Descripcion;
+
+            CancelarEdicionObservacion();
+            Snackbar.Add("Observación actualizada.", Severity.Success);
+        }
+        finally
+        {
+            observacionesEnProceso.Remove(observacion.Id);
+        }
     }
 
     private async Task VerAdjuntoAsync(Adjunto adjunto)

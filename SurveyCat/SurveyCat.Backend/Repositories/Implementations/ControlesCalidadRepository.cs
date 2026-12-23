@@ -118,48 +118,6 @@ public class ControlesCalidadRepository : IControlesCalidadRepository
         return agrupado;
     }
 
-    //public async Task<int> AsignarLoteAsync(AsignarLoteCCRequestDto request, string asignadoPorId)
-    //{
-    //    if (string.IsNullOrWhiteSpace(request.TecnicoCCId))
-    //        return 0;
-
-    //    var estados = await _ccHelper.ObtenerEstadosAsync();
-    //    var ahora = DateTime.UtcNow;
-
-    //    IQueryable<Ficha> query = _context.Fichas;
-
-    //    if (request.FichaIds is { Count: > 0 })
-    //    {
-    //        query = query.Where(f => request.FichaIds.Contains(f.Id));
-    //    }
-    //    else
-    //    {
-    //        if (request.JornadaId.HasValue && request.JornadaId.Value > 0)
-    //            query = query.Where(f => f.JornadaId == request.JornadaId.Value);
-
-    //        if (request.EstadoId.HasValue && request.EstadoId.Value > 0)
-    //            query = query.Where(f => f.EstadoId == request.EstadoId.Value);
-    //        else
-    //            query = query.Where(f => f.EstadoId == estados.Enviado && f.TecnicoControlCalidadId == null);
-
-    //        if (request.CantidadMaxima.HasValue && request.CantidadMaxima.Value > 0)
-    //            query = query.OrderBy(f => f.Id).Take(request.CantidadMaxima.Value);
-    //    }
-
-    //    var fichas = await query.ToListAsync();
-    //    foreach (var ficha in fichas)
-    //    {
-    //        ficha.TecnicoControlCalidadId = request.TecnicoCCId;
-    //        ficha.AsignadoPorId = asignadoPorId;
-    //        ficha.FechaAsignacionCC = ahora;
-
-    //        if (request.PasarAEnControlCalidad)
-    //            ficha.EstadoId = estados.EnControlCalidad;
-    //    }
-
-    //    return await _context.SaveChangesAsync();
-    //}
-
     public async Task<int> AsignarLoteAsync(AsignarLoteCCRequestDto request, string asignadoPorId)
     {
         if (string.IsNullOrWhiteSpace(request.TecnicoCCId))
@@ -502,6 +460,68 @@ public class ControlesCalidadRepository : IControlesCalidadRepository
         {
             WasSuccess = true,
             Result = objetivos.Count
+        };
+    }
+
+    public async Task<ActionResponse<ObservacionCCItemDto>> EditarObservacionAsync(EditarObservacionCCDto dto, string usuarioId)
+    {
+        if (string.IsNullOrWhiteSpace(dto.Descripcion))
+        {
+            return new ActionResponse<ObservacionCCItemDto>
+            {
+                WasSuccess = false,
+                Message = "El detalle de la observación es obligatorio."
+            };
+        }
+
+        var estados = await _ccHelper.ObtenerEstadosAsync();
+
+        var obs = await _context.FichasObservacionesCC
+            .Include(o => o.Ficha)
+            .FirstOrDefaultAsync(o => o.Id == dto.ObservacionId && o.FichaId == dto.FichaId);
+
+        if (obs == null)
+        {
+            return new ActionResponse<ObservacionCCItemDto>
+            {
+                WasSuccess = false,
+                Message = "La observación indicada no existe para esta ficha."
+            };
+        }
+
+        if (obs.Ficha?.EstadoId == estados.Aprobado)
+        {
+            return new ActionResponse<ObservacionCCItemDto>
+            {
+                WasSuccess = false,
+                Message = "La ficha ya está aprobada y no permite editar observaciones."
+            };
+        }
+
+        obs.Seccion = string.IsNullOrWhiteSpace(dto.Seccion) ? null : dto.Seccion.Trim();
+        obs.Campo = string.IsNullOrWhiteSpace(dto.Campo) ? null : dto.Campo.Trim();
+        obs.Descripcion = dto.Descripcion.Trim();
+
+        await _context.SaveChangesAsync();
+
+        return new ActionResponse<ObservacionCCItemDto>
+        {
+            WasSuccess = true,
+            Result = new ObservacionCCItemDto
+            {
+                Id = obs.Id,
+                FichaId = obs.FichaId,
+                FichaControlCalidadId = obs.FichaControlCalidadId,
+                Seccion = obs.Seccion,
+                Campo = obs.Campo,
+                Descripcion = obs.Descripcion,
+                Resuelta = obs.Resuelta,
+                FechaCreacion = obs.FechaCreacion,
+                FechaResolucion = obs.FechaResolucion,
+                NotaSubsanacion = obs.NotaSubsanacion,
+                FechaSubsanacion = obs.FechaSubsanacion,
+                SubsanadaPorId = obs.SubsanadaPorId
+            }
         };
     }
 }
